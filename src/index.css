@@ -154,7 +154,17 @@ html.theme-dark[data-accent="navy"] { --color-accent: #8AA0BC; }
   }
 
   .data-row {
-    @apply grid grid-cols-[1fr_1.5fr_1fr_1fr_1fr_60px] p-4 border-b border-line transition-[color,background-color,border-color,transform,opacity] duration-200 hover:bg-slate-50 cursor-default;
+    @apply grid grid-cols-[1fr_1.5fr_1fr_1fr_1fr_60px] px-3 py-3 border-b border-line transition-[color,background-color,border-color,transform,opacity] duration-200 hover:bg-slate-50 cursor-default;
+  }
+
+  /* Audit fix phase 5 (copy only): grid items default to
+     min-width:auto, so one long unbreakable value (a material list,
+     a reference) forced the whole row wider than its container and
+     the table scrolled sideways even at desktop width. Letting the
+     children shrink to zero lets the `truncate` on the values do
+     its job. */
+  .data-row > * {
+    min-width: 0;
   }
 
   .col-header {
@@ -207,6 +217,25 @@ html.theme-dark[data-accent="navy"] { --color-accent: #8AA0BC; }
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+
+  /* Audit fix phase 5 (copy only): month-chip rows scroll
+     horizontally with the scrollbar hidden, so a cut-off chip
+     looked like a layout bug instead of more content. A right-edge
+     fade marks the row as scrollable. */
+  .chip-scroll {
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+  }
+
+  /* Audit fix phase 5 (copy only): tighter cells for the wide
+     Réfection table (15 columns) so it fits desktop width sooner. */
+  .compact-table th,
+  .compact-table td {
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+    padding-left: 0.375rem;
+    padding-right: 0.375rem;
   }
 
   .uisocial-card {

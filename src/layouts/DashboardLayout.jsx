@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { motion as Motion, AnimatePresence } from 'motion/react';
+import { motion as Motion } from 'motion/react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../firebase';
 import {
@@ -27,23 +27,18 @@ const MENU_GROUPS = [
   {
     label: 'Gestion',
     items: [
-      ['enveloppe', Wallet, 'Enveloppe financière'],
+      ['enveloppe', Wallet, 'Enveloppe'],
       ['settings', Settings, 'Paramètres'],
     ],
   },
 ];
 
-const VIEW_TITLES = {
-  home: 'Tableau de bord',
-  pointage: 'Pointage',
-  rapport: 'Rapport mensuel',
-  refection: 'Réfection',
-  statistics: 'Statistiques',
-  fichier: 'Exploitation eau',
-  'srm-excel': 'Import Excel SRM',
-  enveloppe: 'Enveloppe financière',
-  settings: 'Paramètres',
-};
+// Audit fix phase 5 (copy only): the layout no longer renders its own
+// page title — every page already has its own hero heading, so the
+// layout title duplicated it (e.g. "Rapport mensuel" above
+// "RAPPORT MENSUEL"). The page titles live in each view now; the
+// sidebar label for Enveloppe stays short ("Enveloppe") so it is
+// never truncated, while the page itself keeps its full name.
 
 // Taste Skill v2, app sheet framed-sheet (seed 1626834225):
 // one tinted L-frame (sidebar + 48px top bar, no rule between them),
@@ -189,27 +184,6 @@ export const DashboardLayout = ({ children, activeView, setActiveView, theme, on
         </header>
 
         <main className={"main-content " + (isThemeExempt ? "theme-exempt" : "")}>
-          {activeView !== 'home' && (
-            <div className="mb-6">
-              {/* Transitions Batch 4 (copy only): text states swap,
-                  in the transitions.dev "text states swap" style —
-                  rebuilt locally. The page title blurs and fades
-                  out, then the new title blurs in, on every view
-                  change. Presentation only. */}
-              <AnimatePresence mode="wait">
-                <Motion.h2
-                  key={activeView}
-                  initial={{ opacity: 0, filter: 'blur(4px)', y: 6 }}
-                  animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
-                  exit={{ opacity: 0, filter: 'blur(4px)', y: -6 }}
-                  transition={{ duration: 0.25, ease: 'easeOut' }}
-                  className="text-2xl font-semibold text-slate-900 leading-tight"
-                >
-                  {VIEW_TITLES[activeView] || 'Tableau de bord'}
-                </Motion.h2>
-              </AnimatePresence>
-            </div>
-          )}
           {children}
         </main>
       </div>

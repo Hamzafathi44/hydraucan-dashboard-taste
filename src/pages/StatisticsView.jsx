@@ -193,7 +193,7 @@ const PanelTabs = ({ options, value, onChange, label }) => (
   <div
     role="tablist"
     aria-label={label}
-    className="flex gap-1 overflow-x-auto rounded-full border border-line bg-white/5 p-1 pb-1 scrollbar-hide max-w-full sm:max-w-xl"
+    className="flex gap-1 overflow-x-auto rounded-full border border-line bg-white/5 p-1 pb-1 scrollbar-hide chip-scroll max-w-full"
   >
     {options.map((option) => {
       const active = option === value;

@@ -209,7 +209,7 @@ export const MonthlyReportView = ({
             <Filter className="w-4 h-4 text-slate-400" />
             <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">Filtrer les Enregistrements</h2>
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide max-w-full sm:max-w-md">
+          <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide chip-scroll max-w-full">
             {months.map(m => (
               <button 
                 key={m} 
@@ -308,7 +308,7 @@ export const MonthlyReportView = ({
         {totalPages > 1 && (
           <div className="flex items-center justify-between pt-4">
             <p className="text-xs font-medium text-slate-400">
-              Affichage de <span className="text-white">{(currentPage - 1) * ITEMS_PER_PAGE + 1}</span> à <span className="text-white">{Math.min(currentPage * ITEMS_PER_PAGE, filteredList.length)}</span> sur <span className="text-white">{filteredList.length}</span> résultats
+              Affichage de{' '}<span className="text-white">{(currentPage - 1) * ITEMS_PER_PAGE + 1}</span>{' '}à{' '}<span className="text-white">{Math.min(currentPage * ITEMS_PER_PAGE, filteredList.length)}</span>{' '}sur{' '}<span className="text-white">{filteredList.length}</span>{' '}résultats
             </p>
             <div className="flex items-center gap-2">
               <button 

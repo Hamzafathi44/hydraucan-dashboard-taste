@@ -595,7 +595,11 @@ export const RefectionView = ({ user }) => {
 
       {mode === null ? (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
+          {/* Audit fix phase 5 (copy only): the two cards sat at the top
+              of a tall empty sheet. The grid now fills the available
+              height and centres its rows, so the choice screen is
+              balanced instead of top-heavy with white space below. */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl min-h-[55vh] content-center">
             <button
               type="button"
               onClick={() => selectMode('complete')}
@@ -605,7 +609,11 @@ export const RefectionView = ({ user }) => {
                 <Check className="w-5 h-5 text-emerald-400" />
               </span>
               <span className="text-lg font-bold text-white">Terminées</span>
-              <span className="text-sm text-slate-400">{completeCount} entrée{completeCount > 1 ? 's' : ''}</span>
+              {/* Audit fix phase 5 (copy only): while the entries are
+                  still loading the count is unknown — show "…" instead
+                  of "0 entrée", which flashed for ~1s and then jumped
+                  to the real count. */}
+              <span className="text-sm text-slate-400">{loading ? '…' : `${completeCount} entrée${completeCount > 1 ? 's' : ''}`}</span>
             </button>
             <button
               type="button"
@@ -616,7 +624,7 @@ export const RefectionView = ({ user }) => {
                 <Clock className="w-5 h-5 text-amber-400" />
               </span>
               <span className="text-lg font-bold text-white">Non terminées</span>
-              <span className="text-sm text-slate-400">{incompleteCount} entrée{incompleteCount > 1 ? 's' : ''}</span>
+              <span className="text-sm text-slate-400">{loading ? '…' : `${incompleteCount} entrée${incompleteCount > 1 ? 's' : ''}`}</span>
             </button>
           </div>
         </>
@@ -1025,7 +1033,7 @@ export const RefectionView = ({ user }) => {
           </Suspense>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-slate-300">
+            <table className="w-full text-xs text-slate-300 compact-table">
               <thead>
                 <tr className="border-b border-slate-700 text-slate-400 uppercase tracking-wider text-[10px]">
                   <th className="text-left py-2 px-2 border-r border-slate-700">Date</th>

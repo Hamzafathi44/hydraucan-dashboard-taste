@@ -267,7 +267,7 @@ export const PointageView = ({ user }) => {
             <Filter className="w-4 h-4 text-slate-400" />
             <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">Filtrer l'Historique</h2>
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide w-full sm:w-auto">
+          <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide chip-scroll w-full sm:w-auto">
             {months.map(m => (
               <button key={m} onClick={() => setSelectedMonth(m)} className={`month-pill whitespace-nowrap ${selectedMonth === m ? 'month-pill-active' : ''}`}>{m}</button>
             ))}

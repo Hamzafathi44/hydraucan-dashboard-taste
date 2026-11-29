@@ -733,7 +733,11 @@ export const EnveloppeFinanciereView = ({ user }) => {
           </button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-slate-300 min-w-[1200px]">
+          {/* Audit fix phase 5 (copy only): the form table forced a
+              1200px minimum, so it scrolled sideways on most desktops.
+              1020px still scrolls on phones, but fits the desktop
+              sheet sooner. */}
+          <table className="w-full text-xs text-slate-300 min-w-[1020px]">
             <thead>
               <tr className="bg-slate-800/80 text-slate-300">
                 <th className="py-2 px-1 border border-slate-700 w-8" rowSpan={2}>N°</th>
@@ -898,7 +902,10 @@ export const EnveloppeFinanciereView = ({ user }) => {
           <p className="text-center text-slate-500 py-10 text-sm">Aucun rapport sauvegardé</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-xs text-slate-300">
+            {/* Audit fix phase 5 (copy only): 860px minimum made the
+                saved-reports table scroll on narrow desktops; 720px
+                fits sooner. Phones still scroll, as before. */}
+            <table className="w-full min-w-[720px] text-xs text-slate-300">
               <thead>
                 <tr className="border-b border-slate-700 text-slate-400 uppercase tracking-wider text-[10px]">
                   <th className="text-left py-2 px-2">Bénéficiaire</th>
