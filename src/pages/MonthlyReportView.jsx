@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { generateReportPDF } from '../pdfGenerator';
 import SrmCheckboxItem from '../components/SrmCheckboxItem';
+import FrenchDateInput from '../components/FrenchDateInput';
 // Batch 2: Leaflet (via SrmMapPicker) is loaded on demand, only when
 // the map modal opens — it is not part of the view's first-load chunk.
 const SrmMapPicker = lazy(() => import('../components/SrmMapPicker'));
@@ -75,7 +76,7 @@ export const MonthlyReportView = ({
         <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 items-end">
           <div className="space-y-1.5">
             <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">Date</label>
-            <input name="date" type="date" required onChange={handleChange} value={formData.date} className="input-field" />
+            <FrenchDateInput name="date" required onChange={handleChange} value={formData.date} className="input-field" />
           </div>
           <div className="space-y-1.5">
             <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">Référence</label>

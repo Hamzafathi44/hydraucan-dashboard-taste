@@ -5,6 +5,7 @@ import {
   Trash2, Edit2, Check, X, Filter, BarChart3, PlusCircle, ChevronLeft, ChevronRight, PauseCircle, PlayCircle, CheckSquare, Square as SquareIcon
 } from 'lucide-react';
 import { usePointageData, displayPointageHours } from '../hooks/usePointageData';
+import FrenchDateInput from '../components/FrenchDateInput';
 
 export const PointageView = ({ user }) => {
   const {
@@ -148,7 +149,7 @@ export const PointageView = ({ user }) => {
                     {workers.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
                   </select>
                 </div>
-                <div><label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 block">Date</label><input type="date" required value={manualData.date} onChange={e => setManualData({...manualData, date: e.target.value})} className="input-field w-full" /></div>
+                <div><label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 block">Date</label><FrenchDateInput name="date" required value={manualData.date} onChange={e => setManualData({...manualData, date: e.target.value})} className="input-field w-full" /></div>
                 <div><label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 block">Heures (Ex: 8 ou 8.5)</label><input type="number" step="0.5" required value={manualData.hours} onChange={e => setManualData({...manualData, hours: e.target.value})} className="input-field w-full font-mono" /></div>
                 <button type="submit" disabled={isSubmitting} className="w-full btn-primary py-2 text-xs">Ajouter Historique</button>
               </Motion.form>

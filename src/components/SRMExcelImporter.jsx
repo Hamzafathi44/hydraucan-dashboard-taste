@@ -63,7 +63,7 @@ export const SRMExcelImporter = () => {
     if (!file) return;
 
     setLoading(true);
-    setStatusMessage('1/4: Reading Excel file...');
+    setStatusMessage('1/4 : Lecture du fichier Excel…');
 
     try {
       const data = await file.arrayBuffer();
@@ -71,7 +71,7 @@ export const SRMExcelImporter = () => {
       const workbook = XLSX.read(data, { type: 'array', cellDates: false });
 
       if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
-        throw new Error("Excel file is empty.");
+        throw new Error("Le fichier Excel est vide.");
       }
 
       const sheetName = workbook.SheetNames[0];
@@ -79,13 +79,13 @@ export const SRMExcelImporter = () => {
       const rawRows = XLSX.utils.sheet_to_json(worksheet, { raw: false, defval: '' });
 
       if (!rawRows || rawRows.length === 0) {
-        alert("No rows found in the sheet.");
+        alert("Aucune ligne trouvée dans la feuille.");
         setLoading(false);
         setStatusMessage('');
         return;
       }
 
-      setStatusMessage(`2/4: Processing ${rawRows.length} items...`);
+      setStatusMessage(`2/4 : Traitement de ${rawRows.length} élément(s)…`);
 
       const formattedItems = rawRows.map(row => {
         const rawDate = getFieldValue(row, ['Date', 'date', 'DATE']);
@@ -115,17 +115,17 @@ export const SRMExcelImporter = () => {
       }).filter(item => item.date || item.reference);
 
       if (formattedItems.length === 0) {
-        alert("Could not recognize rows. Ensure 'Date' and 'N compteur' headers are present.");
+        alert("Lignes non reconnues. Vérifiez la présence des en-têtes « Date » et « N compteur ».");
         setLoading(false);
         setStatusMessage('');
         return;
       }
 
-      setStatusMessage(`3/4: Generating PDF forms for ${formattedItems.length} items...`);
+      setStatusMessage(`3/4 : Génération des formulaires PDF pour ${formattedItems.length} élément(s)…`);
 
       const pdfBytes = await generateBulkSrmPdfBytes(formattedItems);
 
-      setStatusMessage('4/4: Downloading PDF file...');
+      setStatusMessage('4/4 : Téléchargement du fichier PDF…');
 
       const blob = new Blob([pdfBytes], { type: 'application/pdf' });
       const link = document.createElement('a');
@@ -135,11 +135,11 @@ export const SRMExcelImporter = () => {
       link.click();
       document.body.removeChild(link);
 
-      setStatusMessage(`✅ Successfully generated PDF for ${formattedItems.length} items!`);
+      setStatusMessage(`✅ PDF généré avec succès pour ${formattedItems.length} élément(s) !`);
     } catch (err) {
       console.error("PDF Generation Error:", err);
-      alert(`Error generating PDF: ${err.message || 'Make sure public/SRM.pdf exists'}`);
-      setStatusMessage('❌ Error during processing.');
+      alert(`Erreur lors de la génération du PDF : ${err.message || 'Vérifiez que le fichier public/SRM.pdf existe'}`);
+      setStatusMessage('❌ Erreur pendant le traitement.');
     } finally {
       setLoading(false);
     }
@@ -148,10 +148,10 @@ export const SRMExcelImporter = () => {
   return (
     <div className="p-6 border-2 border-dashed border-cyan-500/40 rounded-2xl bg-slate-900/80 text-center max-w-xl mx-auto my-6 shadow-xl backdrop-blur-md">
       <h3 className="text-xl font-bold text-cyan-400 mb-2">
-        SRM Excel Importer
+        Import Excel SRM
       </h3>
       <p className="text-slate-300 text-sm mb-6">
-        Upload your Excel file to automatically generate filled SRM PDF forms.
+        Importez votre fichier Excel pour générer automatiquement les formulaires PDF SRM remplis.
       </p>
 
       <input 
@@ -169,7 +169,7 @@ export const SRMExcelImporter = () => {
           loading ? 'bg-slate-700 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-500 active:scale-95'
         }`}
       >
-        {loading ? 'Processing...' : 'Upload Excel & Generate PDF'}
+        {loading ? 'Traitement…' : 'Importer Excel et générer le PDF'}
       </label>
 
       {statusMessage && (

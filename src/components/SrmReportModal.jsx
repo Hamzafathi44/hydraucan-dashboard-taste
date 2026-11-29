@@ -3,6 +3,7 @@ import { motion as Motion } from 'motion/react';
 import { Loader2, MapPin, ChevronLeft, ChevronRight, Save, Navigation, X } from 'lucide-react';
 import { generateSrmPdf } from '../srmPdfGenerator';
 import SrmCheckboxItem from './SrmCheckboxItem';
+import FrenchDateInput from './FrenchDateInput';
 // Batch 2: Leaflet (via SrmMapPicker) is loaded on demand, only when
 // the map modal opens — it is not part of the modal's first-load chunk.
 const SrmMapPicker = lazy(() => import('./SrmMapPicker'));
@@ -169,7 +170,7 @@ export const SrmReportModal = ({ isOpen, onClose, onSave, initialData }) => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">Date</label>
-                  <input type="date" name="date" value={form.date} onChange={handleInputChange} className="input-field w-full" />
+                  <FrenchDateInput name="date" value={form.date} onChange={handleInputChange} className="input-field w-full" />
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">Nº Compteur (Réf)</label>

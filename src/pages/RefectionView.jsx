@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, lazy, Suspense } from 'react';
 import { generateReportPDF, generateIncompleteReportPDF } from '../pdfGenerator';
 import { useRefections } from '../hooks/useRefections';
+import FrenchDateInput from '../components/FrenchDateInput';
 // In-app location picker (copy, 2026-11-29, audit fix phase 2):
 // replaces the old TopoMapPicker (external TopoX.ma iframe). Lazy
 // like RefectionIncompleteMap, so Leaflet + proj4 stay out of the
@@ -271,7 +272,7 @@ export const RefectionView = ({ user }) => {
 
   const handleSave = async () => {
     if (!formData.date || !formData.reference) {
-      toast.error('Please fill in the date and reference');
+      toast.error('Veuillez remplir la date et la référence');
       return;
     }
 
@@ -291,7 +292,7 @@ export const RefectionView = ({ user }) => {
         );
 
     if (!entryIncomplete && cleanMeasurements.length === 0) {
-      toast.error('Add at least one measurement (l, L, nature)');
+      toast.error('Ajoutez au moins une mesure (l, L, nature)');
       return;
     }
 
@@ -358,19 +359,19 @@ export const RefectionView = ({ user }) => {
     setSaving(false);
 
     if (result.success) {
-      toast.success(editingId ? 'Entry updated' : 'Entry saved');
+      toast.success(editingId ? 'Entrée modifiée' : 'Entrée enregistrée');
       resetForm();
     } else {
-      toast.error(editingId ? 'Failed to update' : 'Failed to save');
+      toast.error(editingId ? 'Échec de la modification' : 'Échec de l’enregistrement');
     }
   };
 
   const handleDelete = async (id) => {
     if (editingId === id) resetForm();
-    if (!window.confirm('Delete this entry?')) return;
+    if (!window.confirm('Supprimer cette entrée ?')) return;
     const result = await deleteRefection(id);
-    if (result.success) toast.success('Deleted');
-    else toast.error('Failed to delete');
+    if (result.success) toast.success('Supprimée');
+    else toast.error('Échec de la suppression');
   };
 
   // Switch an entry between the two lists (copy, 2026-11-27):
@@ -472,7 +473,7 @@ export const RefectionView = ({ user }) => {
 
   const handleGeneratePDF = () => {
     if (filtered.length === 0) {
-      toast.error('No entries to export');
+      toast.error('Aucune entrée à exporter');
       return;
     }
     // ✅ Format the month for the PDF title (e.g., "2026-10" -> "Octobre 2026")
@@ -587,7 +588,7 @@ export const RefectionView = ({ user }) => {
       <div className="mb-6">
         <h2 className="text-xl md:text-2xl font-bold text-white">Travaux de Réfection</h2>
         <p className="text-sm text-slate-400 mt-1">
-          Record renovation and repair works — manual entry
+          Saisie manuelle des travaux de rénovation et de réparation
         </p>
       </div>
 
@@ -642,7 +643,7 @@ export const RefectionView = ({ user }) => {
               {editingId ? <Pencil className="w-4 h-4 text-yellow-400" /> : <Wrench className="w-4 h-4 text-cyan-400" />}
             </div>
             <h3 className={`text-xs font-bold ${editingId ? 'text-yellow-400' : 'text-slate-300'} uppercase tracking-wider`}>
-              {editingId ? 'Edit Entry' : 'New Entry — Refection'}
+              {editingId ? 'Modifier l’entrée' : 'Nouvelle entrée — Réfection'}
             </h3>
           </div>
           {editingId && (
@@ -650,7 +651,7 @@ export const RefectionView = ({ user }) => {
               onClick={resetForm}
               className="text-xs font-bold text-slate-400 hover:text-white transition"
             >
-              Cancel Edit
+              Annuler la modification
             </button>
           )}
         </div>
@@ -658,12 +659,12 @@ export const RefectionView = ({ user }) => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
             <label className={labelClass}>Date</label>
-            <input name="date" type="date" value={formData.date} onChange={handleChange} className={inputClass} />
+            <FrenchDateInput name="date" value={formData.date} onChange={handleChange} className={inputClass} />
           </div>
 
           <div>
-            <label className={labelClass}>Reference</label>
-            <input name="reference" value={formData.reference} onChange={handleChange} placeholder="e.g. PLA-089/26" className={inputClass} />
+            <label className={labelClass}>Référence</label>
+            <input name="reference" value={formData.reference} onChange={handleChange} placeholder="ex. PLA-089/26" className={inputClass} />
           </div>
 
           <div>
@@ -805,14 +806,14 @@ export const RefectionView = ({ user }) => {
         {!formData.incomplete && (
         <div className="mt-6">
           <div className="flex items-center justify-between mb-3">
-            <label className={labelClass}>Measurements (l × L — each with its own nature)</label>
+            <label className={labelClass}>Mesures (l × L — chacune avec sa propre nature)</label>
             <button
               type="button"
               onClick={addMeasurement}
               className="flex items-center gap-1.5 text-xs font-bold text-cyan-300 hover:text-cyan-200 bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 px-3 py-1.5 rounded-lg transition"
             >
               <Plus className="w-3.5 h-3.5" />
-              Add Measurement
+              Ajouter une mesure
             </button>
           </div>
 
@@ -852,7 +853,7 @@ export const RefectionView = ({ user }) => {
                       <input
                         readOnly
                         value={area ? `${area} m²` : ''}
-                        placeholder="Area"
+                        placeholder="Surface"
                         className={`${inputClass} bg-slate-950/60 text-cyan-400 font-semibold`}
                       />
                     </div>
@@ -910,7 +911,7 @@ export const RefectionView = ({ user }) => {
             className={`text-sm font-bold px-6 py-2.5 rounded-xl transition flex items-center gap-2 disabled:opacity-50 ${editingId ? 'bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-500/40 text-yellow-300' : 'bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300'}`}
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            {saving ? 'Saving...' : (editingId ? 'Update Entry' : 'Save Entry')}
+            {saving ? 'Enregistrement…' : (editingId ? 'Mettre à jour' : 'Enregistrer')}
           </button>
         </div>
       </div>
@@ -923,7 +924,7 @@ export const RefectionView = ({ user }) => {
               <FileDown className="w-4 h-4 text-cyan-400" />
             </div>
             <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-              Saved Entries ({filtered.length}{search && ` / ${refections.length}`})
+              Entrées enregistrées ({filtered.length}{search && ` / ${refections.length}`})
             </h3>
           </div>
 
@@ -963,8 +964,8 @@ export const RefectionView = ({ user }) => {
 
             {/* Single-day filter: picking a day clears the month filter */}
             <div className="relative">
-              <input
-                type="date"
+              <FrenchDateInput
+                name="selectedDay"
                 value={selectedDay}
                 onChange={(e) => { setSelectedDay(e.target.value); if (e.target.value) setSelectedMonth(''); }}
                 className="w-full sm:w-auto bg-slate-900/60 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition"
@@ -978,7 +979,7 @@ export const RefectionView = ({ user }) => {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search entries..."
+                placeholder="Rechercher des entrées…"
                 className="w-full sm:w-48 bg-slate-900/60 border border-slate-700 rounded-xl pl-9 pr-4 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition"
               />
             </div>
@@ -988,7 +989,7 @@ export const RefectionView = ({ user }) => {
               className="bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-sm font-bold px-5 py-2 rounded-xl transition flex items-center justify-center gap-2 whitespace-nowrap"
             >
               <FileDown className="w-4 h-4" />
-              Generate PDF
+              Générer le PDF
             </button>
 
             <button
@@ -1009,7 +1010,7 @@ export const RefectionView = ({ user }) => {
           </div>
         ) : filtered.length === 0 ? (
           <p className="text-center text-slate-500 py-10 text-sm">
-            {search || selectedMonth || selectedDay ? 'No matching entries' : 'No entries yet'}
+            {search || selectedMonth || selectedDay ? 'Aucune entrée correspondante' : 'Aucune entrée pour le moment'}
           </p>
         ) : mode === 'incomplete' && listView === 'carte' ? (
           <Suspense
@@ -1033,12 +1034,12 @@ export const RefectionView = ({ user }) => {
                   <th className="text-left py-2 px-2">Nature</th>
                   <th className="text-center py-2 px-2">l</th>
                   <th className="text-center py-2 px-2">L</th>
-                  <th className="text-center py-2 px-2">Area</th>
+                  <th className="text-center py-2 px-2">Surface</th>
                   <th className="text-center py-2 px-2">Photo</th>
                   <th className="text-center py-2 px-2">X</th>
                   <th className="text-center py-2 px-2">Y</th>
                   <th className="text-center py-2 px-2">PDF</th>
-                  <th className="text-center py-2 px-2">Edit</th>
+                  <th className="text-center py-2 px-2">Modifier</th>
                   <th className="text-center py-2 px-2">Statut</th>
                   <th className="text-center py-2 px-2"></th>
                 </tr>
@@ -1137,7 +1138,7 @@ export const RefectionView = ({ user }) => {
                               <button
                                 onClick={() => handleEditClick(r)}
                                 className={`rounded-lg p-1.5 transition ${isEditingRow ? 'text-yellow-400 bg-yellow-500/10' : 'text-slate-400 hover:text-white hover:bg-slate-700'}`}
-                                title="Edit Entry"
+                                title="Modifier l’entrée"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
                               </button>

@@ -5,6 +5,7 @@ import { useEnveloppes } from '../hooks/useEnveloppes';
 import { toast } from 'sonner';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { Wallet, FileDown, Plus, Trash2, Image as ImageIcon, X, Save, Loader2, AlertTriangle, Pencil, Search, Copy } from 'lucide-react';
+import FrenchDateInput from '../components/FrenchDateInput';
 
 // Proof images used to be stored as base64 inside the Firestore document.
 // Firestore documents are limited to ~1 MiB, so a report with a proof for
@@ -730,7 +731,7 @@ export const EnveloppeFinanciereView = ({ user }) => {
               {calculatedRows.map((d, i) => (
                 <tr key={d.id} className="hover:bg-white/5 border-b border-slate-800">
                   <td className="text-center font-bold text-slate-400 border border-slate-800">{i + 1}</td>
-                  <td className="p-1 border border-slate-800"><input type="date" value={d.date} onChange={(e) => handleRowChange(d.id, 'date', e.target.value)} className={inputClass} /></td>
+                  <td className="p-1 border border-slate-800"><FrenchDateInput name="date" value={d.date} onChange={(e) => handleRowChange(d.id, 'date', e.target.value)} className={inputClass} /></td>
                   
                   <td className="p-1 border border-slate-800"><input type="number" value={d.cimentQt} onChange={(e) => handleRowChange(d.id, 'cimentQt', e.target.value)} className={inputClass} /></td>
                   <td className="p-1 border border-slate-800"><input type="number" value={d.cimentPrix} onChange={(e) => handleRowChange(d.id, 'cimentPrix', e.target.value)} className={inputClass} /></td>
