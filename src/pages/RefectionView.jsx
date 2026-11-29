@@ -1,7 +1,11 @@
 import { useState, useMemo, useRef, lazy, Suspense } from 'react';
 import { generateReportPDF, generateIncompleteReportPDF } from '../pdfGenerator';
 import { useRefections } from '../hooks/useRefections';
-import TopoMapPicker from '../components/TopoMapPicker';
+// In-app location picker (copy, 2026-11-29, audit fix phase 2):
+// replaces the old TopoMapPicker (external TopoX.ma iframe). Lazy
+// like RefectionIncompleteMap, so Leaflet + proj4 stay out of the
+// main bundle.
+const LocationMapPicker = lazy(() => import('../components/LocationMapPicker'));
 // Map of incomplete entries (copy, 2026-11-27): lazy-loaded like
 // SrmMapPicker, so Leaflet + proj4 are only fetched when the "Carte"
 // view is opened, never in the main bundle.
@@ -697,6 +701,15 @@ export const RefectionView = ({ user }) => {
             <div className="space-y-2">
               {remaining.map((rem, idx) => {
                 const remPreview = rem.photoData || rem.photoUrl;
+                // A reopened entry can carry a nature outside NATURES
+                // (e.g. Béton): keep it as an extra option for that
+                // line, like the measurement select does, so the
+                // prefilled value displays and saves instead of
+                // rendering blank.
+                const remNatureOptions =
+                  rem.nature && !NATURES.includes(rem.nature)
+                    ? [...NATURES, rem.nature]
+                    : NATURES;
                 return (
                 <div key={idx} className="rounded-xl border border-amber-500/20 bg-slate-900/40 p-3 space-y-2">
                   <div className="grid grid-cols-12 gap-2 items-center">
@@ -707,7 +720,7 @@ export const RefectionView = ({ user }) => {
                         className={inputClass}
                       >
                         <option value="">-- Nature --</option>
-                        {NATURES.map((n) => (
+                        {remNatureOptions.map((n) => (
                           <option key={n} value={n}>{n}</option>
                         ))}
                       </select>
@@ -881,7 +894,7 @@ export const RefectionView = ({ user }) => {
             <MapPin className="w-4 h-4" />
             {mapPoints.length > 0
               ? `Points (${mapPoints.length})`
-              : 'Choose Location (Topo Map)'}
+              : 'Choisir la localisation'}
           </button>
           {mapPoints.length > 0 && (
             <span className="text-xs text-cyan-400 font-mono truncate max-w-xs">
@@ -1172,12 +1185,20 @@ export const RefectionView = ({ user }) => {
         </>
       )}
 
-      <TopoMapPicker
-        isOpen={isMapOpen}
-        onClose={() => setIsMapOpen(false)}
-        onConfirm={(pts) => setMapPoints(pts)}
-        initialPoints={mapPoints}
-      />
+      <Suspense
+        fallback={
+          <div className="flex items-center justify-center py-10">
+            <Loader2 className="w-6 h-6 text-cyan-400 animate-spin" />
+          </div>
+        }
+      >
+        <LocationMapPicker
+          isOpen={isMapOpen}
+          onClose={() => setIsMapOpen(false)}
+          onConfirm={(pts) => setMapPoints(pts)}
+          initialPoints={mapPoints}
+        />
+      </Suspense>
     </section>
   );
 };

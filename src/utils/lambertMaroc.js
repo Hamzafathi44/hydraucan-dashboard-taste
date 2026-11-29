@@ -29,12 +29,32 @@ proj4.defs(
   '+units=m +no_defs'
 );
 
-export const wgs84ToLambertMarocZone1 = (lat, lng) => {
-  const [x, y] = proj4('EPSG:4326', 'EPSG:26191', [lng, lat]);
-  return {
-    x: Number(x.toFixed(2)),
-    y: Number(y.toFixed(2))
-  };
+export const wgs84ToLambertMarocZone1 = (lat, lng) =>
+  wgs84ToLambertMaroc(lat, lng, 'Maroc - Zone 1');
+
+// WGS84 (lat, lng from a Leaflet click / geolocation) -> Lambert Maroc
+// (X, Y in metres) for the given zone label ('Maroc - Zone 1' …
+// 'Maroc - Zone 4'). Inverse of lambertMarocToWgs84; used by the
+// in-app location picker so the stored format stays identical to the
+// old TopoX picker's (X/Y metres + zone label). A point outside
+// Morocco is rejected (null) rather than stored — mirroring the
+// inverse conversion, so a tap outside the country can never produce
+// a location the "Carte" view would then refuse to plot.
+export const wgs84ToLambertMaroc = (lat, lng, zoneLabel) => {
+  const numLat = Number(lat);
+  const numLng = Number(lng);
+  if (!Number.isFinite(numLat) || !Number.isFinite(numLng)) return null;
+  if (!(numLat >= 20 && numLat <= 37 && numLng >= -18 && numLng <= -0.5)) return null;
+  try {
+    const [x, y] = proj4('EPSG:4326', zoneCode(zoneLabel), [numLng, numLat]);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    return {
+      x: Number(x.toFixed(2)),
+      y: Number(y.toFixed(2))
+    };
+  } catch {
+    return null;
+  }
 };
 
 // Lambert zone code from the TopoX picker's zone label
