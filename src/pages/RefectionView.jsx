@@ -595,11 +595,13 @@ export const RefectionView = ({ user }) => {
 
       {mode === null ? (
         <>
-          {/* Audit fix phase 5 (copy only): the two cards sat at the top
-              of a tall empty sheet. The grid now fills the available
-              height and centres its rows, so the choice screen is
-              balanced instead of top-heavy with white space below. */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl min-h-[55vh] content-center">
+          {/* Audit fix phase 5 follow-up (copy only): 55vh did not
+              centre the cards — the grid was shorter than the main
+              content area, so ~450px of white space stayed below
+              them. The grid now spans the remaining viewport height
+              below the header + main/section padding + heading
+              (~260px), so the cards sit centred in the sheet. */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl min-h-[calc(100dvh-260px)] content-center">
             <button
               type="button"
               onClick={() => selectMode('complete')}
