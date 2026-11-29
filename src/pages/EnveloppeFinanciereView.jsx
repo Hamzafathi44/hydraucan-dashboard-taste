@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { Wallet, FileDown, Plus, Trash2, Image as ImageIcon, X, Save, Loader2, AlertTriangle, Pencil, Search, Copy } from 'lucide-react';
 import FrenchDateInput from '../components/FrenchDateInput';
+import { isoToFrench } from '../lib/frenchDate';
 
 // Proof images used to be stored as base64 inside the Firestore document.
 // Firestore documents are limited to ~1 MiB, so a report with a proof for
@@ -38,6 +39,27 @@ const hasMaterialUse = (row) => (parseFloat(row.argileQt) || 0) > 0 || (parseFlo
 const moneyDH = (v) => {
   const n = parseFloat(v);
   return Number.isFinite(n) ? `${n.toFixed(2)} DH` : '';
+};
+
+// Audit fix phase 4: saved reports all showed the same beneficiary
+// with no date, so they were indistinguishable. Each report stores a
+// createdAt timestamp and its rows carry dates — the table now shows
+// both: the row-date range as "Période" and the creation date under
+// the beneficiary. Display only; the save flow is unchanged.
+const reportPeriod = (rows) => {
+  const dates = (rows || [])
+    .map((r) => r.date)
+    .filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d))
+    .sort();
+  if (dates.length === 0) return '—';
+  const first = isoToFrench(dates[0]);
+  const last = isoToFrench(dates[dates.length - 1]);
+  return first === last ? first : `${first} – ${last}`;
+};
+const createdAtFr = (ts) => {
+  const seconds = ts?.seconds || 0;
+  if (!seconds) return '';
+  return new Date(seconds * 1000).toLocaleDateString('fr-FR');
 };
 
 // Batch 2: createEmptyRow lives at module level (it uses only
@@ -402,16 +424,31 @@ export const EnveloppeFinanciereView = ({ user }) => {
   const montantAlloue = parseFloat(header.montantAlloue) || 0;
   const soldeRestant = montantAlloue - totals.totalGeneral;
 
-  const toBase64 = (url) => {
+  // Audit fix phase 4: the exported PDF was 11.4 MB because every proof
+  // photo was re-encoded here as a full-size PNG — even though proofs
+  // are already stored as ≤700 px JPEGs. Photos are now downscaled to
+  // 800 px max and embedded as JPEG 0.75 (legible as proofs, a fraction
+  // of the size); the logo keeps PNG (transparency) but is capped at
+  // 400 px wide. The proof grid prints at 80x55 mm, so 800 px is
+  // already more than print resolution.
+  const toBase64 = (url, { maxWidth = 800, format = 'jpeg', quality = 0.75 } = {}) => {
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.crossOrigin = 'Anonymous';
       img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
         const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        canvas.getContext('2d').drawImage(img, 0, 0);
-        resolve(canvas.toDataURL('image/png'));
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (format === 'jpeg') {
+          // JPEG has no transparency: white background, as for proofs
+          // picked in the form.
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL(format === 'png' ? 'image/png' : 'image/jpeg', quality));
       };
       img.onerror = reject;
       img.src = url;
@@ -455,7 +492,7 @@ export const EnveloppeFinanciereView = ({ user }) => {
 
     // --- 1. HEADER ---
     try {
-      const logoData = await toBase64('/logo-hydracane.png');
+      const logoData = await toBase64('/logo-hydracane.png', { maxWidth: 400, format: 'png' });
       doc.addImage(logoData, 'PNG', 14, 10, 30, 12); 
     } catch { /* logo optional — continue without it */ }
 
@@ -861,10 +898,11 @@ export const EnveloppeFinanciereView = ({ user }) => {
           <p className="text-center text-slate-500 py-10 text-sm">Aucun rapport sauvegardé</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-xs text-slate-300">
+            <table className="w-full min-w-[860px] text-xs text-slate-300">
               <thead>
                 <tr className="border-b border-slate-700 text-slate-400 uppercase tracking-wider text-[10px]">
                   <th className="text-left py-2 px-2">Bénéficiaire</th>
+                  <th className="text-center py-2 px-2">Période</th>
                   <th className="text-center py-2 px-2">Montant Alloué</th>
                   <th className="text-center py-2 px-2">Dépensé</th>
                   <th className="text-center py-2 px-2">Solde</th>
@@ -885,7 +923,13 @@ export const EnveloppeFinanciereView = ({ user }) => {
 
                   return (
                     <tr key={r.id} className="border-b border-slate-800 hover:bg-white/5">
-                      <td className="py-2 px-2">{r.header.beneficiaire || 'Sans nom'}</td>
+                      <td className="py-2 px-2">
+                        <div>{r.header.beneficiaire || 'Sans nom'}</div>
+                        {createdAtFr(r.createdAt) && (
+                          <div className="text-[10px] text-slate-500">Créé le {createdAtFr(r.createdAt)}</div>
+                        )}
+                      </td>
+                      <td className="text-center py-2 px-2 font-mono text-slate-300 whitespace-nowrap">{reportPeriod(r.rows)}</td>
                       <td className="text-center py-2 px-2 font-mono text-slate-300">{moneyDH(alloue)}</td>
                       <td className="text-center py-2 px-2 font-mono text-cyan-400">{moneyDH(totDepense)}</td>
                       <td className={`text-center py-2 px-2 font-mono font-bold ${solde < 0 ? 'text-red-400' : 'text-emerald-400'}`}>{moneyDH(solde)}</td>

@@ -3,16 +3,20 @@
 // fetched when a PDF is actually generated.
 import { toast } from 'sonner';
 
-// Helper to convert images to Base64
+// Helper to convert images to Base64 (logo only — Réfection PDFs
+// embed no proof photos, they link to them with "Voir photo").
+// Audit fix phase 4: the logo is downscaled to 400 px max before
+// embedding, so the PDF does not carry the full-size PNG.
 const toBase64 = (url) => {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'Anonymous';
     img.onload = () => {
+      const scale = Math.min(1, 400 / img.width);
       const canvas = document.createElement('canvas');
-      canvas.width = img.width;
-      canvas.height = img.height;
-      canvas.getContext('2d').drawImage(img, 0, 0);
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
       resolve(canvas.toDataURL('image/png'));
     };
     img.onerror = reject;

@@ -7,6 +7,7 @@ import {
 import { generateReportPDF } from '../pdfGenerator';
 import SrmCheckboxItem from '../components/SrmCheckboxItem';
 import FrenchDateInput from '../components/FrenchDateInput';
+import { isoToFrench } from '../lib/frenchDate';
 // Batch 2: Leaflet (via SrmMapPicker) is loaded on demand, only when
 // the map modal opens — it is not part of the view's first-load chunk.
 const SrmMapPicker = lazy(() => import('../components/SrmMapPicker'));
@@ -254,7 +255,7 @@ export const MonthlyReportView = ({
                   >
                     <div className="data-value data-mono flex items-center gap-2">
                       <CalendarIcon className="w-3 h-3 text-slate-300" />
-                      {item.date}
+                      {isoToFrench(item.date) || item.date}
                     </div>
                     <div className="data-value truncate pr-4">{item.reference || '-'}</div>
                     <div className="data-value truncate pr-4">{item.type || '-'}</div>

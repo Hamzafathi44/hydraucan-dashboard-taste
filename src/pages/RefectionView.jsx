@@ -2,6 +2,7 @@ import { useState, useMemo, useRef, lazy, Suspense } from 'react';
 import { generateReportPDF, generateIncompleteReportPDF } from '../pdfGenerator';
 import { useRefections } from '../hooks/useRefections';
 import FrenchDateInput from '../components/FrenchDateInput';
+import { isoToFrench } from '../lib/frenchDate';
 // In-app location picker (copy, 2026-11-29, audit fix phase 2):
 // replaces the old TopoMapPicker (external TopoX.ma iframe). Lazy
 // like RefectionIncompleteMap, so Leaflet + proj4 stay out of the
@@ -1070,7 +1071,7 @@ export const RefectionView = ({ user }) => {
                         {isFirst && (
                           <>
                             {isFirstOfDate && (
-                              <td rowSpan={dateSpan} className="py-2 px-2 align-top border-r border-slate-700">{r.date}</td>
+                              <td rowSpan={dateSpan} className="py-2 px-2 align-top border-r border-slate-700">{isoToFrench(r.date) || r.date}</td>
                             )}
                             <td rowSpan={totalRows} className="py-2 px-2 align-top border-r border-slate-700">
                               <div>{r.reference}</div>
@@ -1166,7 +1167,7 @@ export const RefectionView = ({ user }) => {
                               <button
                                 onClick={() => handleDelete(r.id)}
                                 className="text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg p-1.5 transition"
-                                title="Delete"
+                                title="Supprimer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>

@@ -6,6 +6,7 @@ import {
 import { toast } from 'sonner';
 import { FileText, TrendingUp, Clock } from 'lucide-react';
 import { labelKey, groupByLabel } from '../lib/labels';
+import { isoToFrench } from '../lib/frenchDate';
 
 // Audit fix phase 1 (copy only, display-time only): a work report is
 // "blank" when it carries no usable content at all — no reference,
@@ -235,22 +236,32 @@ export const useDashboardData = (user) => {
     const monthFUITE = getMonthCount('FUITE');
     const monthFUITESP = getMonthCount('FUITE SPECIALE');
 
-    const lastEntry = dataList[0]?.date || 'N/A';
-    
+    const lastEntry = dataList[0]?.date ? isoToFrench(dataList[0].date) : 'N/A';
+
+    // Audit fix phase 4: "Ce Mois" counts the CURRENT calendar month,
+    // so it reads 0 whenever the latest data is older than this month
+    // (data stops in July 2026, so November 2026 is 0 — correct, but
+    // unexplained). The label now names the month it covers, and a
+    // hint says so plainly when it is 0. The filter is unchanged and
+    // no data is invented.
+    const currentMonth = new Date();
+    const monthLabel = currentMonth.toLocaleString('fr-FR', { month: 'long', year: 'numeric' });
+
     return [
-      { 
-        label: 'Total des Rapports', 
-        value: total, 
-        icon: FileText, 
+      {
+        label: 'Total des Rapports',
+        value: total,
+        icon: FileText,
         color: 'text-blue-600',
         breakdown: { RNVL: totalRNVL, FUITE: totalFUITE, 'F. SP': totalFUITESP }
       },
-      { 
-        label: 'Ce Mois', 
-        value: thisMonth, 
-        icon: TrendingUp, 
+      {
+        label: `Ce mois-ci — ${monthLabel}`,
+        value: thisMonth,
+        icon: TrendingUp,
         color: 'text-accent',
-        breakdown: { RNVL: monthRNVL, FUITE: monthFUITE, 'F. SP': monthFUITESP }
+        breakdown: { RNVL: monthRNVL, FUITE: monthFUITE, 'F. SP': monthFUITESP },
+        hint: thisMonth === 0 ? 'Aucune intervention ce mois-ci' : undefined
       },
       { label: 'Dernière Entrée', value: lastEntry, icon: Clock, color: 'text-slate-400' },
     ];

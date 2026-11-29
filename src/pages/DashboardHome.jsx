@@ -220,6 +220,9 @@ export const DashboardHome = ({ stats, dataList, chartData, theme = 'light', acc
                   <span>F. SP: {stat.breakdown['F. SP'] || 0}</span>
                 </div>
               )}
+              {stat.hint && (
+                <p className="mt-2 text-xs text-slate-500">{stat.hint}</p>
+              )}
             </Motion.div>
           );
         })}

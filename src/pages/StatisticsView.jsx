@@ -333,6 +333,26 @@ export const StatisticsView = ({ dataList, theme = 'light', accent = 'navy' }) =
     ].filter(d => d.value > 0);
   }, [filteredData]);
 
+  // Audit fix phase 4: the audit's "167 fuites vs 98 with a material"
+  // and "Débit Total 15 of 222" are coverage, not errors — only the
+  // records that actually carry the field are counted in those panels.
+  // Each footer now says how many records it covers, out of how many
+  // in scope, so the gap is explained instead of looking wrong. The
+  // counts themselves are unchanged; nothing is invented.
+  const fuiteCount = useMemo(() => filteredData.filter((item) => {
+    const t = labelKey(item.type);
+    return t === 'FUITE' || t === 'FUITESPECIALE';
+  }).length, [filteredData]);
+  const withPipeMaterial = useMemo(() => filteredData.filter((item) =>
+    item.mat_ac || item.mat_fg || item.mat_fd || item.mat_pe || item.mat_pvc
+  ).length, [filteredData]);
+  const withDebit = useMemo(() => filteredData.filter((item) =>
+    item.debit_fai || item.debit_moy || item.debit_for
+  ).length, [filteredData]);
+  const withConsumed = useMemo(() => filteredData.filter((item) =>
+    item.materialsData && item.materialsData.items && item.materialsData.items.length > 0
+  ).length, [filteredData]);
+
   return (
     <Motion.div
       key="statistics"
@@ -377,7 +397,7 @@ export const StatisticsView = ({ dataList, theme = 'light', accent = 'navy' }) =
         </PanelFrame>
 
         {/* Pipe Materials */}
-        <PanelFrame icon={BarChart3} title="Matériaux des Conduites (Fuites)" delay={0.1} footer={`Total : ${pipeMaterials.reduce((s, d) => s + d.value, 0)} fuites`}>
+        <PanelFrame icon={BarChart3} title="Matériaux des Conduites (Fuites)" delay={0.1} footer={`Total : ${withPipeMaterial} fuites avec un matériau renseigné, sur ${fuiteCount} fuites`}>
           <div>
              {pipeMaterials.length > 0 ? (
                 <MonoPillars data={pipeMaterials} palette={MONO} title="Matériaux des Conduites (Fuites)" />
@@ -392,7 +412,7 @@ export const StatisticsView = ({ dataList, theme = 'light', accent = 'navy' }) =
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
 
         {/* Consumed Materials */}
-        <PanelFrame icon={Wrench} title="Matériels Consommés" delay={0.15} footer={`${consumedMaterials.length} matériau${consumedMaterials.length > 1 ? 'x' : ''} affiché${consumedMaterials.length > 1 ? 's' : ''}${consumedMaterials.length >= 8 ? ' (top 8)' : ''}`}>
+        <PanelFrame icon={Wrench} title="Matériels Consommés" delay={0.15} footer={`${consumedMaterials.length} matériau${consumedMaterials.length > 1 ? 'x' : ''} affiché${consumedMaterials.length > 1 ? 's' : ''}${consumedMaterials.length >= 8 ? ' (top 8)' : ''} · ${withConsumed} interventions avec des matériels, sur ${filteredData.length} au total`}>
           <div>
              {consumedMaterials.length > 0 ? (
                 <MonoPillars data={consumedMaterials} palette={MONO} title="Matériels Consommés" />
@@ -403,7 +423,7 @@ export const StatisticsView = ({ dataList, theme = 'light', accent = 'navy' }) =
         </PanelFrame>
 
         {/* Flow Rates (Débit) */}
-        <PanelFrame icon={Activity} title="Répartition par Débit" delay={0.2} footer={`Total : ${debitData.reduce((s, d) => s + d.value, 0)} interventions`}>
+        <PanelFrame icon={Activity} title="Répartition par Débit" delay={0.2} footer={`Total : ${withDebit} interventions avec un débit renseigné, sur ${filteredData.length} au total`}>
           <div>
              {debitData.length > 0 ? (
                 <MonoDonut data={debitData} palette={MONO} title="Répartition par Débit" />
