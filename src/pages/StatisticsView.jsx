@@ -16,6 +16,7 @@
 import { useMemo, useState } from 'react';
 import { motion as Motion } from 'motion/react';
 import { getChartPalette } from '../lib/accent';
+import { labelKey, displayLabel } from '../lib/labels';
 import { BarChart3, PieChart as PieChartIcon, TrendingUp, Activity, AlertTriangle, Wrench, Filter } from 'lucide-react';
 
 // Chart palette follows the chosen theme accent (and light/dark mode).
@@ -259,13 +260,18 @@ export const StatisticsView = ({ dataList, theme = 'light', accent = 'navy' }) =
   }, [dataList, selectedMonth]);
 
   // 2. Répartition par Type
+  // Audit fix phase 1: types group with the shared label key, so
+  // "FUITE " (trailing space) and "FUITE" count as one type. Display
+  // stays upper-case, as the rest of the app shows types.
   const typeData = useMemo(() => {
     const counts = filteredData.reduce((acc, curr) => {
-      const type = curr.type ? curr.type.toUpperCase() : 'INCONNU';
-      acc[type] = (acc[type] || 0) + 1;
+      const raw = String(curr.type ?? '').trim();
+      const key = labelKey(raw);
+      if (!acc[key]) acc[key] = { name: raw ? raw.replace(/\s+/g, ' ').toUpperCase() : 'INCONNU', value: 0 };
+      acc[key].value += 1;
       return acc;
     }, {});
-    return Object.entries(counts).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+    return Object.values(counts).sort((a, b) => b.value - a.value);
   }, [filteredData]);
 
   // 3. Matériaux de Conduites (Fuites)
@@ -288,22 +294,26 @@ export const StatisticsView = ({ dataList, theme = 'light', accent = 'navy' }) =
   }, [filteredData]);
 
   // 4. Matériels Consommés
+  // Audit fix phase 1: article names group with the shared label key
+  // (case/whitespace-insensitive), so the same article spelled two
+  // ways counts once. The "Tuyau" -> ml unit rule uses the same key.
   const consumedMaterials = useMemo(() => {
     const counts = {};
     filteredData.forEach(item => {
       if (item.materialsData && item.materialsData.items) {
          item.materialsData.items.forEach(mat => {
             if (mat.article) {
+               const key = labelKey(mat.article);
+               if (!key) return;
                const qty = parseFloat(mat.qty) || 1;
-               const unit = ['Tuyau', 'tuyau'].includes(mat.article) ? 'ml' : 'u';
-               const key = `${mat.article} (${unit})`;
-               counts[key] = (counts[key] || 0) + qty;
+               const unit = key === 'TUYAU' ? 'ml' : 'u';
+               if (!counts[key]) counts[key] = { name: `${displayLabel(mat.article)} (${unit})`, value: 0 };
+               counts[key].value += qty;
             }
          });
       }
     });
-    return Object.entries(counts)
-      .map(([name, value]) => ({ name, value }))
+    return Object.values(counts)
       .sort((a, b) => b.value - a.value)
       .slice(0, 8); // Top 8 consumed materials
   }, [filteredData]);
@@ -382,7 +392,7 @@ export const StatisticsView = ({ dataList, theme = 'light', accent = 'navy' }) =
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
 
         {/* Consumed Materials */}
-        <PanelFrame icon={Wrench} title="Matériels Consommés" delay={0.15} footer={`${consumedMaterials.length} matériaux affichés (top 8)`}>
+        <PanelFrame icon={Wrench} title="Matériels Consommés" delay={0.15} footer={`${consumedMaterials.length} matériau${consumedMaterials.length > 1 ? 'x' : ''} affiché${consumedMaterials.length > 1 ? 's' : ''}${consumedMaterials.length >= 8 ? ' (top 8)' : ''}`}>
           <div>
              {consumedMaterials.length > 0 ? (
                 <MonoPillars data={consumedMaterials} palette={MONO} title="Matériels Consommés" />

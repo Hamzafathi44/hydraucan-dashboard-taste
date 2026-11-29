@@ -16,7 +16,7 @@ export const MonthlyReportView = ({
   typeOptions, natureOptions, searchTerm, setSearchTerm,
   months, selectedMonth, setSelectedMonth, paginatedList, handleDelete,
   totalPages, currentPage, setCurrentPage, ITEMS_PER_PAGE, filteredList, handleAddOption,
-  editingId, handleEdit, handleCancelEdit
+  editingId, handleEdit, handleCancelEdit, hiddenBlankReports
 }) => {
   const [showFicheDetails, setShowFicheDetails] = useState(false);
   const [isMapOpen, setIsMapOpen] = useState(false);
@@ -219,6 +219,15 @@ export const MonthlyReportView = ({
             ))}
           </div>
         </div>
+
+        {/* Audit fix phase 1: reports with no usable content are hidden
+            from this list (never deleted). Say so, with their dates,
+            so the hiding is visible instead of silent. */}
+        {hiddenBlankReports && hiddenBlankReports.length > 0 && (
+          <p className="text-xs text-slate-500">
+            {hiddenBlankReports.length} rapport{hiddenBlankReports.length > 1 ? 's' : ''} vide{hiddenBlankReports.length > 1 ? 's' : ''} masqué{hiddenBlankReports.length > 1 ? 's' : ''} (aucun contenu) — {hiddenBlankReports.map((r) => r.date).filter(Boolean).join(', ')}. Les enregistrements ne sont pas supprimés.
+          </p>
+        )}
 
         <div className="bg-slate-900/40 backdrop-blur-xl rounded-2xl border border-line overflow-x-auto shadow-lg">
           <div className="data-row bg-white/5 border-b-2 border-line">

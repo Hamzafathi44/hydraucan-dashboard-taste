@@ -5,6 +5,37 @@ import {
 } from "firebase/firestore";
 import { toast } from 'sonner';
 import { FileText, TrendingUp, Clock } from 'lucide-react';
+import { labelKey, groupByLabel } from '../lib/labels';
+
+// Audit fix phase 1 (copy only, display-time only): a work report is
+// "blank" when it carries no usable content at all — no reference,
+// type, nature, address, material, estimation or detail flag. Only a
+// date and/or GPS coordinates may be present (e.g. the 2026-11-24 row
+// that sits at the top of the lists). Blank reports are HIDDEN from
+// every list and aggregation, never deleted: the record stays in
+// Firestore and Michael decides its fate. The hidden ones are exposed
+// as hiddenBlankReports so the UI can say what was hidden.
+const WORK_REPORT_FLAG_FIELDS = [
+  'fuite_can', 'fuite_bra',
+  'mat_ac', 'mat_fg', 'mat_fd', 'mat_pe', 'mat_pvc',
+  'type_casse', 'type_fissure', 'type_joint', 'type_presse', 'type_autre',
+  'debit_fai', 'debit_moy', 'debit_for',
+  'vis_oui', 'vis_non', 'vis_aff', 'vis_autre',
+  'org_ter', 'org_mau', 'org_cor', 'org_autre',
+];
+
+export function isBlankWorkReport(item) {
+  if (!item) return true;
+  const textFields = ['reference', 'type', 'nature', 'adresse', 'material', 'estimation', 'mat2'];
+  if (textFields.some((f) => String(item[f] ?? '').trim() !== '')) return false;
+  const md = item.materialsData;
+  if (md) {
+    if (String(md.main ?? '').trim() !== '') return false;
+    if (Array.isArray(md.items) && md.items.some((i) => String(i?.article ?? '').trim() !== '')) return false;
+  }
+  if (WORK_REPORT_FLAG_FIELDS.some((f) => !!item[f])) return false;
+  return true;
+}
 
 export const formatMaterialsData = (data) => {
   if (!data || (!data.main && (!data.items || data.items.length === 0))) return '';
@@ -42,6 +73,10 @@ export const useDashboardData = (user) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
+  // Blank reports hidden from every list/aggregation (see
+  // isBlankWorkReport above). Kept here only so the UI can report
+  // what was hidden; the records themselves are untouched.
+  const [hiddenBlankReports, setHiddenBlankReports] = useState([]);
   const [typeOptions, setTypeOptions] = useState(['RNVL', 'Fuite', 'FUITE SPECIALE']);
   const [natureOptions, setNatureOptions] = useState(['faience', 'revsol', 'beton', 'C.D', 'T.N', 'lamozik']);
   
@@ -122,6 +157,11 @@ export const useDashboardData = (user) => {
     const unsubscribe = onSnapshot(collection(db, "workReports"), (snapshot) => {
       let reports = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }))
         .filter((d) => !d.userId || d.userId === user.uid);
+      // Audit fix phase 1: hide blank reports (no usable content) from
+      // every list and aggregation. Nothing is deleted.
+      const hidden = reports.filter(isBlankWorkReport);
+      reports = reports.filter((d) => !isBlankWorkReport(d));
+      setHiddenBlankReports(hidden.map((d) => ({ id: d.id, date: d.date || '', reference: String(d.reference ?? '').trim() })));
       // Client-side sort to avoid composite index requirements
       reports.sort((a, b) => new Date(b.date) - new Date(a.date));
       setDataList(reports);
@@ -164,11 +204,12 @@ export const useDashboardData = (user) => {
   const stats = useMemo(() => {
     const total = dataList.length;
     
-    const normalize = (str) => {
-      if (!str) return '';
-      return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
-    };
-    
+    // Audit fix phase 1: type counts use the shared label key, so
+    // "FUITE " (trailing space), "Fuite" and "FUITE" count as one type.
+    // The previous local normalize() stripped accents but kept
+    // whitespace, so trailing-space variants were undercounted.
+    const normalize = (str) => labelKey(str);
+
     const getCount = (type) => {
       const target = normalize(type);
       return dataList.filter(i => normalize(i.type) === target).length;
@@ -215,13 +256,10 @@ export const useDashboardData = (user) => {
     ];
   }, [dataList]);
 
-  const chartData = useMemo(() => {
-    const natureMap = dataList.reduce((acc, curr) => {
-      acc[curr.nature] = (acc[curr.nature] || 0) + 1;
-      return acc;
-    }, {});
-    return Object.entries(natureMap).map(([name, value]) => ({ name, value }));
-  }, [dataList]);
+  // Audit fix phase 1: the donut groups natures with the shared label
+  // key, so "beton" / "Beton" / "Betn" are one "Béton" slice and a
+  // blank nature shows as "Non renseigné" instead of an empty slice.
+  const chartData = useMemo(() => groupByLabel(dataList, (item) => item.nature), [dataList]);
 
   const months = ['Tous', ...new Set(dataList.map(item => new Date(item.date).toLocaleString('fr-FR', { month: 'long', year: 'numeric' })))];
 
@@ -349,8 +387,8 @@ export const useDashboardData = (user) => {
 
   return {
     // State
-    dataList, formData, setFormData, selectedMonth, searchTerm, isSubmitting, currentPage, 
-    typeOptions, natureOptions, editingId,
+    dataList, formData, setFormData, selectedMonth, searchTerm, isSubmitting, currentPage,
+    typeOptions, natureOptions, editingId, hiddenBlankReports,
     // Derived
     filteredList, paginatedList, totalPages, stats, chartData, months, ITEMS_PER_PAGE,
     // Setters

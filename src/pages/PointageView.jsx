@@ -4,7 +4,7 @@ import {
   Users, UserPlus, Clock, Play, Square, Loader2, Calendar as CalendarIcon, 
   Trash2, Edit2, Check, X, Filter, BarChart3, PlusCircle, ChevronLeft, ChevronRight, PauseCircle, PlayCircle, CheckSquare, Square as SquareIcon
 } from 'lucide-react';
-import { usePointageData } from '../hooks/usePointageData';
+import { usePointageData, displayPointageHours } from '../hooks/usePointageData';
 
 export const PointageView = ({ user }) => {
   const {
@@ -29,6 +29,17 @@ export const PointageView = ({ user }) => {
   // Helpers
   const formatTime = (iso) => iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '--:--';
   const formatDate = (iso) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-';
+  // Audit fix phase 1: the Sortie cell used to show only the time, so
+  // a session closed days later looked like an exit BEFORE the entry
+  // (e.g. Entrée 16:46 / Sortie 16:09 on the 19/06 row). When the
+  // exit falls on another day, show its date too.
+  const formatSortie = (item) => {
+    if (item.isPaused) return 'En Pause';
+    if (!item.checkOut) return 'En cours...';
+    const inDate = item.checkIn ? new Date(item.checkIn).toLocaleDateString('fr-FR') : null;
+    const outDate = new Date(item.checkOut).toLocaleDateString('fr-FR');
+    return inDate && inDate !== outDate ? `${formatDate(item.checkOut)} ${formatTime(item.checkOut)}` : formatTime(item.checkOut);
+  };
 
   const submitAddWorker = (e) => {
     e.preventDefault();
@@ -301,10 +312,20 @@ export const PointageView = ({ user }) => {
                   </div>
                   <div className="data-value data-mono text-cyan-400/90">{formatTime(item.checkIn)}</div>
                   <div className={`data-value data-mono ${item.checkOut ? 'text-slate-300' : 'text-green-400 font-bold animate-pulse'}`}>
-                    {item.isPaused ? "En Pause" : item.checkOut ? formatTime(item.checkOut) : 'En cours...'}
+                    {formatSortie(item)}
                   </div>
-                  
-                  {/* Total Hours Editable Column */}
+
+                  {/* Total Hours Editable Column
+                      Audit fix phase 1: hours come from
+                      displayPointageHours, not the raw stored
+                      totalHours — an absurd stored value (e.g. 3264h
+                      from a timer left running for months) shows "—"
+                      with an "Invalide" badge instead of thousands of
+                      hours. A sane stored value still wins (it is the
+                      pause-adjusted total, or a human correction made
+                      with the edit control below), so correcting the
+                      hours still works: edit the value to something
+                      sane and it displays. */}
                   <div className="flex justify-end data-value data-mono w-24">
                     {editingLogId === item.id ? (
                       <div className="flex gap-1 items-center">
@@ -313,9 +334,30 @@ export const PointageView = ({ user }) => {
                         <button onClick={() => setEditingLogId(null)} className="text-red-400"><X className="w-4 h-4"/></button>
                       </div>
                     ) : (
-                      <span className="bg-white/5 border border-white/5 px-2.5 py-1 rounded-md white font-bold inline-block min-w-[3rem] text-center">
-                        {item.totalHours ? `${item.totalHours} h` : '-'}
-                      </span>
+                      (() => {
+                        const d = displayPointageHours(item);
+                        if (d.ongoing) {
+                          return (
+                            <span className="bg-white/5 border border-white/5 px-2.5 py-1 rounded-md white font-bold inline-block min-w-[3rem] text-center">—</span>
+                          );
+                        }
+                        if (d.invalid) {
+                          return (
+                            <span
+                              title="Durée incohérente : la valeur enregistrée est ignorée (sortie ≤ entrée, ou plus de 24 h). Corrigez les heures avec le crayon, ou supprimez l'enregistrement."
+                              className="bg-red-500/10 border border-red-500/30 px-2 py-1 rounded-md font-bold inline-flex items-center gap-1 min-w-[3rem] justify-center"
+                            >
+                              <span className="text-slate-400">—</span>
+                              <span className="text-[9px] uppercase text-red-400">Invalide</span>
+                            </span>
+                          );
+                        }
+                        return (
+                          <span className="bg-white/5 border border-white/5 px-2.5 py-1 rounded-md white font-bold inline-block min-w-[3rem] text-center">
+                            {d.hours} h
+                          </span>
+                        );
+                      })()
                     )}
                   </div>
 

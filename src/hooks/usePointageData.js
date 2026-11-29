@@ -5,6 +5,49 @@ import {
 } from "firebase/firestore";
 import { toast } from 'sonner';
 
+// Audit fix phase 1 (copy only, display-time only): the hours shown
+// for a pointage row must NOT blindly trust the stored `totalHours`.
+// That field produced the impossible values in the audit:
+// - Timer sessions left running for months: checkout writes
+//   (now - lastUnpausedAt) with no cap, so a session started
+//   19/06 and stopped ~02/11 stores ~3264h. The arithmetic is
+//   "correct" for a 136-day session; the value is absurd as worked
+//   hours, so it is flagged invalid instead of displayed.
+// - Manual logs store a user-typed hours value while their
+//   checkIn/checkOut are fixed 08:00/16:00 fillers. There is no
+//   AM/PM or date+time parsing bug: the typed value IS the data, so
+//   for manual rows the stored value is displayed (and only flagged
+//   when it is <= 0 or > 24h). Recording real start/end times for
+//   manual logs needs Michael's decision — it is a form change, not
+//   a display fix.
+// Rule: a sane stored value (0 < h <= 24) wins — it is the
+// pause-adjusted checkout total, or a human correction made with the
+// edit control. Otherwise the value is recomputed from the
+// timestamps; if that is also <= 0 or > 24h, the row is invalid.
+// A row with no checkOut is still running, not invalid.
+// Returns { hours: number|null, invalid: boolean, ongoing: boolean }.
+export function displayPointageHours(item) {
+  if (!item) return { hours: null, invalid: false, ongoing: false };
+  if (!item.checkOut) return { hours: null, invalid: false, ongoing: true };
+  const stored = Number(item.totalHours);
+  if (Number.isFinite(stored) && stored > 0 && stored <= 24) {
+    return { hours: Math.round(stored * 100) / 100, invalid: false, ongoing: false };
+  }
+  // Manual logs: the typed hours are the data and their 08:00/16:00
+  // timestamps are fixed fillers — never recompute from them. An
+  // absurd typed value is invalid, full stop.
+  if (item.isManual) return { hours: null, invalid: true, ongoing: false };
+  const inMs = Date.parse(item.checkIn);
+  const outMs = Date.parse(item.checkOut);
+  if (Number.isFinite(inMs) && Number.isFinite(outMs)) {
+    const diff = (outMs - inMs) / 3600000;
+    if (diff > 0 && diff <= 24) {
+      return { hours: Math.round(diff * 100) / 100, invalid: false, ongoing: false };
+    }
+  }
+  return { hours: null, invalid: true, ongoing: false };
+}
+
 export const usePointageData = (user) => {
   const [workers, setWorkers] = useState([]);
   const [pointageList, setPointageList] = useState([]);
@@ -310,15 +353,21 @@ export const usePointageData = (user) => {
   const totalPages = Math.ceil(filteredList.length / ITEMS_PER_PAGE);
 
   // 7. Monthly Aggregation
+  // Audit fix phase 1: the bilan sums the DISPLAYED hours
+  // (displayPointageHours), not the stored totalHours — invalid rows
+  // (e.g. a 3264h session left running for months) contribute 0
+  // instead of poisoning the monthly total. daysCount still counts
+  // every row: the day happened, only its hours are unusable.
   const monthlySummary = useMemo(() => {
     if (selectedMonth === 'Tous') return [];
-    
+
     const stats = {};
     filteredList.forEach(item => {
       if (!stats[item.workerId]) {
         stats[item.workerId] = { name: item.workerName, totalHours: 0, daysCount: 0 };
       }
-      stats[item.workerId].totalHours += (item.totalHours || 0);
+      const d = displayPointageHours(item);
+      if (!d.invalid && d.hours != null) stats[item.workerId].totalHours += d.hours;
       stats[item.workerId].daysCount += 1;
     });
 

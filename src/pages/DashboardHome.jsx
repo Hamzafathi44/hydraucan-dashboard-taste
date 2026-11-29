@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Calendar as CalendarIcon, PieChart as PieChartIcon, Activity, BarChart3, FileText, TrendingUp, Clock, Search, ArrowUpDown } from 'lucide-react';
 import { motion as Motion } from 'motion/react';
 import { getChartPalette, getAccent } from '../lib/accent';
+import { groupByLabel, labelKey, displayLabel } from '../lib/labels';
 
 // Taste Skill v2, app sheet framed-sheet: the dashboard is an app
 // screen, not a landing page. KPIs are type in one container split
@@ -136,33 +137,28 @@ export const DashboardHome = ({ stats, dataList, chartData, theme = 'light', acc
   // can filter and sort them). No data or label is changed.
   const [natureSearch, setNatureSearch] = useState('');
   const [natureSort, setNatureSort] = useState('count');
+  // Audit fix phase 1: per-nature counts group with the shared label
+  // key, so "beton" / "Beton" are one "Béton" row and a blank nature
+  // shows as "Non renseigné". The month-over-month diff looks up last
+  // month by the same key, and the search is accent-insensitive, so
+  // searching "beton" finds "Béton" (it returned "Aucun résultat"
+  // before, even though the donut showed beton 91 + Beton 62).
   const natureRows = useMemo(() => {
-    const thisMonthNatures = dataList
-      .filter(item => {
-        const d = new Date(item.date);
-        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-      })
-      .reduce((acc, curr) => {
-        acc[curr.nature] = (acc[curr.nature] || 0) + 1;
-        return acc;
-      }, {});
+    const inMonth = (item, ref) => {
+      const d = new Date(item.date);
+      return d.getMonth() === ref.getMonth() && d.getFullYear() === ref.getFullYear();
+    };
+    const thisMonthGroups = groupByLabel(dataList.filter((item) => inMonth(item, now)), (item) => item.nature);
     const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const lastMonthNatures = dataList
-      .filter(item => {
-        const d = new Date(item.date);
-        return d.getMonth() === lastMonth.getMonth() && d.getFullYear() === lastMonth.getFullYear();
-      })
-      .reduce((acc, curr) => {
-        acc[curr.nature] = (acc[curr.nature] || 0) + 1;
-        return acc;
-      }, {});
-    const rows = Object.entries(thisMonthNatures).map(([name, count]) => ({
-      name,
-      count,
-      diff: count - (lastMonthNatures[name] || 0)
+    const lastMonthGroups = groupByLabel(dataList.filter((item) => inMonth(item, lastMonth)), (item) => item.nature);
+    const lastByKey = new Map(lastMonthGroups.map((g) => [labelKey(g.name), g.value]));
+    const rows = thisMonthGroups.map((g) => ({
+      name: g.name,
+      count: g.value,
+      diff: g.value - (lastByKey.get(labelKey(g.name)) || 0),
     }));
-    const query = natureSearch.trim().toLowerCase();
-    const filtered = query ? rows.filter(r => r.name.toLowerCase().includes(query)) : rows;
+    const query = labelKey(natureSearch);
+    const filtered = query ? rows.filter((r) => labelKey(r.name).includes(query)) : rows;
     const sorted = [...filtered];
     if (natureSort === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
     else if (natureSort === 'diff') sorted.sort((a, b) => b.diff - a.diff);
@@ -370,6 +366,9 @@ export const DashboardHome = ({ stats, dataList, chartData, theme = 'light', acc
           <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2">
             {(() => {
               const now = new Date();
+              // Audit fix phase 1: material pieces group with the shared
+              // label key (case/whitespace-insensitive), so the same
+              // material spelled two ways counts once.
               const materials = dataList
                 .filter(item => {
                   const d = new Date(item.date);
@@ -377,19 +376,22 @@ export const DashboardHome = ({ stats, dataList, chartData, theme = 'light', acc
                 })
                 .reduce((acc, curr) => {
                   if (curr.material) {
-                    const mats = curr.material.split(',').map(m => m.trim());
+                    const mats = curr.material.split(',').map(m => m.trim()).filter(Boolean);
                     mats.forEach(m => {
-                      acc[m] = (acc[m] || 0) + 1;
+                      const key = labelKey(m);
+                      if (!key) return;
+                      if (!acc[key]) acc[key] = { name: displayLabel(m), count: 0 };
+                      acc[key].count += 1;
                     });
                   }
                   return acc;
                 }, {});
 
-              const sortedMats = Object.entries(materials).sort((a, b) => b[1] - a[1]);
+              const sortedMats = Object.values(materials).sort((a, b) => b.count - a.count);
 
               if (sortedMats.length === 0) return <p className="text-slate-500 text-sm italic">Aucun matériel enregistré ce mois-ci.</p>;
 
-              return sortedMats.map(([name, count]) => (
+              return sortedMats.map(({ name, count }) => (
                 <div key={name} className="flex items-center justify-between py-3 border-b border-line last:border-b-0">
                   <span className="text-sm font-medium text-slate-700">{name}</span>
                   <span className="text-sm text-slate-900 tabular-nums">{count} fois</span>
@@ -404,7 +406,7 @@ export const DashboardHome = ({ stats, dataList, chartData, theme = 'light', acc
           <div className="flex flex-wrap items-center gap-3 mb-4">
             <div className="flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-accent" />
-              <h2 className="text-sm font-semibold text-slate-900">Résumé des travaux par nature</h2>
+              <h2 className="text-sm font-semibold text-slate-900">Résumé des travaux par nature — Ce mois-ci</h2>
             </div>
             <span className="text-xs text-slate-500 tabular-nums">{natureRows.length} nature{natureRows.length > 1 ? 's' : ''}</span>
             <div className="relative ml-auto w-full sm:w-56">
