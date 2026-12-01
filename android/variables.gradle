@@ -1,0 +1,23 @@
+ext {
+    minSdkVersion = 26
+    // Capacitor 9's template targets SDK 37, but the public Android
+    // repository does not publish a platform-37 package yet (latest
+    // is 36), so compile/target 36 — the app uses no API-37 feature.
+    compileSdkVersion = 36
+    targetSdkVersion = 36
+    androidxActivityVersion = '1.13.0'
+    androidxAppCompatVersion = '1.8.0'
+    androidxCoordinatorLayoutVersion = '1.3.0'
+    androidxCoreVersion = '1.18.0'
+    // NOTE: Capacitor 9's template pins 1.19.1, but core/core-ktx 1.19.1
+    // declare minCompileSdk=37 and the public Android repository does
+    // not publish a platform-37 package yet (latest is 36). 1.18.0
+    // needs only compileSdk 36. Revisit when platform 37 is published.
+    androidxFragmentVersion = '1.9.1'
+    coreSplashScreenVersion = '1.2.0'
+    androidxWebkitVersion = '1.17.1'
+    junitVersion = '4.13.2'
+    androidxJunitVersion = '1.3.0'
+    androidxEspressoCoreVersion = '3.7.0'
+    cordovaAndroidVersion = '15.1.0'
+}
