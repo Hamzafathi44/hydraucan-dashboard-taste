@@ -1245,7 +1245,7 @@ export const RefectionView = ({ user }) => {
                       <FileDown className="w-3.5 h-3.5" /> PDF
                     </button>
                     <button onClick={() => handleEditClick(r)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 text-slate-300 text-xs font-bold border border-white/10 hover:bg-white/10">
-                      <Edit2 className="w-3.5 h-3.5" /> Modifier
+                      <Pencil className="w-3.5 h-3.5" /> Modifier
                     </button>
                     <button onClick={() => handleSwitchStatus(r, !r.incomplete)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-400 text-xs font-bold hover:bg-amber-500/20">
                       {r.incomplete ? 'Terminer' : 'Rouvrir'}
