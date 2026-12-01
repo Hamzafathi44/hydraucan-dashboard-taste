@@ -714,7 +714,7 @@ export const RefectionView = ({ user }) => {
 
         {formData.incomplete && (
           <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between mb-3">
               <label className={labelClass}>Reste à faire (par nature)</label>
               <button
                 type="button"
@@ -833,7 +833,7 @@ export const RefectionView = ({ user }) => {
 
         {!formData.incomplete && (
         <div className="mt-6">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between mb-3">
             <label className={labelClass}>Mesures (l × L — chacune avec sa propre nature)</label>
             <button
               type="button"
