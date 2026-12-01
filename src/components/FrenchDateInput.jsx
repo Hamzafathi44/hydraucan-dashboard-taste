@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toast } from 'sonner';
 import { isoToFrench, frenchToIso, formatFrenchDateDigits } from '../lib/frenchDate';
 
 // Audit fix phase 3: dates are entered and displayed as jj/mm/aaaa
@@ -40,9 +41,23 @@ export const FrenchDateInput = ({
   }
 
   const handleChange = (e) => {
-    const digits = e.target.value.replace(/\D/g, '').slice(0, 8);
+    const raw = e.target.value;
+    const digits = raw.replace(/\D/g, '').slice(0, 8);
     setText(formatFrenchDateDigits(digits));
     setInvalid(false);
+    // Phase 3 (Hydrogen): commit a valid 8-digit date immediately, so
+    // a mobile tap on another field cannot lose it in a tap-vs-blur
+    // race; emptying the field clears it at once.
+    if (raw === '') {
+      if (value) onChange({ target: { name, value: '', type: 'text' } });
+      return;
+    }
+    if (digits.length === 8) {
+      const iso = frenchToIso(formatFrenchDateDigits(digits));
+      if (iso !== null && iso !== value) {
+        onChange({ target: { name, value: iso, type: 'text' } });
+      }
+    }
   };
 
   const commit = () => {
@@ -58,6 +73,7 @@ export const FrenchDateInput = ({
       // last valid value and flag it, instead of storing garbage.
       setText(isoToFrench(value));
       setInvalid(true);
+      toast.error('Date invalide (format attendu : jj/mm/aaaa)');
       return;
     }
     setInvalid(false);
@@ -72,6 +88,7 @@ export const FrenchDateInput = ({
     <input
       type="text"
       inputMode="numeric"
+      maxLength={10}
       name={name}
       value={text}
       onChange={handleChange}
@@ -81,6 +98,7 @@ export const FrenchDateInput = ({
       title={title || 'Date au format jj/mm/aaaa'}
       disabled={disabled}
       autoComplete="off"
+      aria-invalid={invalid || undefined}
       style={invalid ? { borderColor: '#ef4444', boxShadow: '0 0 0 1px #ef4444' } : undefined}
       className={className}
     />

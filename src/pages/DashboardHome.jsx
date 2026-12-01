@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Calendar as CalendarIcon, PieChart as PieChartIcon, Activity, BarChart3, FileText, TrendingUp, Clock, Search, ArrowUpDown } from 'lucide-react';
 import { motion as Motion } from 'motion/react';
-import { getChartPalette, getAccent } from '../lib/accent';
+import { getChartPalette } from '../lib/accent';
 import { groupByLabel, labelKey, displayLabel } from '../lib/labels';
 
 // Taste Skill v2, app sheet framed-sheet: the dashboard is an app
@@ -235,7 +235,8 @@ export const DashboardHome = ({ stats, dataList, chartData, theme = 'light', acc
             <CalendarIcon className="w-4 h-4 text-accent" />
             <h2 className="text-sm font-semibold text-slate-900">Calendrier de travail (mois en cours)</h2>
           </div>
-          <div className="h-[300px]">
+          <div className="h-[230px] sm:h-[300px] overflow-x-auto">
+            <div className="min-w-[540px] sm:min-w-0 w-full h-full">
             <svg
               viewBox={`0 0 ${pillarChartWidth} 260`}
               width="100%"
@@ -283,12 +284,13 @@ export const DashboardHome = ({ stats, dataList, chartData, theme = 'light', acc
                     >
                       <title>{`Jour ${entry.day} : ${entry.count} travaux`}</title>
                     </Motion.path>
-                    <text x={x + pillarWidth / 2} y={y - 6} fontSize={11} fontWeight={600} fill={getAccent(accent).light} textAnchor="middle" style={{ fontVariantNumeric: 'tabular-nums' }}>{entry.count}</text>
+                    <text x={x + pillarWidth / 2} y={y - 6} fontSize={11} fontWeight={600} fill="var(--color-accent-ink, #16294D)" textAnchor="middle" style={{ fontVariantNumeric: 'tabular-nums' }}>{entry.count}</text>
                     <text x={gutter + i * slot + slot / 2} y={baselineY + 18} fontSize={11} fill="#64748b" textAnchor="middle" style={{ fontVariantNumeric: 'tabular-nums' }}>{entry.day}</text>
                   </g>
                 );
               })}
             </svg>
+            </div>
           </div>
         </div>
 
@@ -298,7 +300,7 @@ export const DashboardHome = ({ stats, dataList, chartData, theme = 'light', acc
             <PieChartIcon className="w-4 h-4 text-accent" />
             <h2 className="text-sm font-semibold text-slate-900">Répartition par nature</h2>
           </div>
-          <div className="h-[300px]">
+          <div className="min-h-[300px]">
             {donutTotal > 0 ? (
               <div className="flex h-full flex-col">
                 <svg
@@ -334,10 +336,10 @@ export const DashboardHome = ({ stats, dataList, chartData, theme = 'light', acc
                       ))}
                     </g>
                   </Motion.g>
-                  <text x={100} y={98} fontSize={26} fontWeight={600} fill={getAccent(accent).light} textAnchor="middle" style={{ fontVariantNumeric: 'tabular-nums' }}>{donutTotal}</text>
+                  <text x={100} y={98} fontSize={26} fontWeight={600} fill="var(--color-accent-ink, #16294D)" textAnchor="middle" style={{ fontVariantNumeric: 'tabular-nums' }}>{donutTotal}</text>
                   <text x={100} y={118} fontSize={11} fill="#64748b" textAnchor="middle">travaux</text>
                 </svg>
-                <ul className="mt-2 space-y-1.5 overflow-y-auto">
+                <ul className="mt-2 space-y-1.5 overflow-y-auto max-h-56">
                   {donutSegments.map((segment) => (
                     <li key={segment.index} className="flex items-center gap-2 text-sm">
                       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: segment.color }} />
@@ -368,7 +370,6 @@ export const DashboardHome = ({ stats, dataList, chartData, theme = 'light', acc
           </div>
           <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2">
             {(() => {
-              const now = new Date();
               // Audit fix phase 1: material pieces group with the shared
               // label key (case/whitespace-insensitive), so the same
               // material spelled two ways counts once.

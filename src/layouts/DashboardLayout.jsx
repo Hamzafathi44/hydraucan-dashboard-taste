@@ -73,6 +73,21 @@ export const DashboardLayout = ({ children, activeView, setActiveView, theme, on
   useEffect(() => {
     try { localStorage.setItem('hydraucan-sidebar-collapsed', isCollapsed ? '1' : '0'); } catch { /* storage unavailable — keep in-memory default */ }
   }, [isCollapsed]);
+  // Phase 3 (Hydrogen): Escape closes the mobile drawer; lock body
+  // scroll while it is open.
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isMobileMenuOpen]);
   const go = (view) => { setActiveView(view); setIsMobileMenuOpen(false); };
 
   return (
@@ -148,8 +163,8 @@ export const DashboardLayout = ({ children, activeView, setActiveView, theme, on
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-12 flex items-center justify-between px-6 shrink-0">
-          <div className="flex items-center gap-3">
+        <header className="h-12 flex items-center justify-between px-3 sm:px-6 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               onClick={() => setIsMobileMenuOpen(true)}
               aria-label="Ouvrir le menu"
@@ -157,14 +172,14 @@ export const DashboardLayout = ({ children, activeView, setActiveView, theme, on
             >
               <Menu className="w-5 h-5" strokeWidth={1.5} />
             </button>
-            <p className="text-xs font-medium text-slate-500">Hydraucan · Interne</p>
+            <p className="hidden sm:block text-xs font-medium text-slate-500">Hydraucan · Interne</p>
             <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white border border-line px-3 py-1 text-[11px] font-medium text-slate-600">
               <span className="w-1.5 h-1.5 rounded-full bg-accent" /> Employés uniquement
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {isThemeExempt && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-line px-3 py-1 text-[11px] font-medium text-slate-600" title="Enveloppe garde le thème d'origine">
+              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white border border-line px-3 py-1 text-[11px] font-medium text-slate-600" title="Enveloppe garde le thème d'origine">
                 Thème d'origine
               </span>
             )}
@@ -176,7 +191,7 @@ export const DashboardLayout = ({ children, activeView, setActiveView, theme, on
               </span>
             )}
             {onToggleTheme && (
-              <button onClick={onToggleTheme} aria-label="Changer de thème" className="inline-flex items-center gap-1.5 rounded-full bg-white border border-line px-3 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 transition">
+              <button onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Passer au mode clair' : 'Passer au mode sombre'} className="inline-flex items-center gap-1.5 rounded-full bg-white border border-line px-3 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 transition">
                 {theme === 'dark' ? 'Clair' : 'Sombre'}
               </button>
             )}

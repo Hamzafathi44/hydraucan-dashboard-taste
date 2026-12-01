@@ -126,7 +126,7 @@ const MonoArea = ({ data, title, palette = ['#16294D', '#2E4A73', '#5B7AA0', '#8
       </defs>
       {gridValues.map((v) => (
         <g key={v}>
-          <line x1={padLeft} x2={width - padRight} y1={y(v)} y2={y(v)} stroke="#E2E8F0" strokeDasharray="3 3" />
+          <line x1={padLeft} x2={width - padRight} y1={y(v)} y2={y(v)} className="chart-grid-line" strokeDasharray="3 3" />
           <text x={padLeft - 6} y={y(v) + 4} textAnchor="end" fontSize="11" className="fill-current text-slate-400">{v}</text>
         </g>
       ))}
@@ -134,7 +134,7 @@ const MonoArea = ({ data, title, palette = ['#16294D', '#2E4A73', '#5B7AA0', '#8
       <path d={linePath} fill="none" stroke={palette[1]} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       {data.map((d, i) => (
         <g key={d.label}>
-          <circle cx={x(i)} cy={y(d.count)} r="4" fill={palette[2]} stroke="#ffffff" strokeWidth="1.5">
+          <circle cx={x(i)} cy={y(d.count)} r="4" fill={palette[2]} className="chart-dot-stroke" strokeWidth="1.5">
             <title>{`${d.label}: ${d.count}`}</title>
           </circle>
           <text x={x(i)} y={y(d.count) - 10} textAnchor="middle" fontSize="11" className="fill-current text-slate-500">{d.count}</text>
@@ -159,9 +159,9 @@ const PanelFrame = ({ icon: Icon, title, children, footer, delay = 0 }) => (
     initial={{ opacity: 0, y: 14 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ duration: 0.3, delay, ease: 'easeOut' }}
-    className="bg-slate-900/40 backdrop-blur-xl rounded-2xl border border-line p-4 sm:p-6 lg:p-8 shadow-lg"
+    className="bg-slate-900/40 backdrop-blur-xl rounded-2xl border border-line p-4 sm:p-5 lg:p-8 shadow-lg"
   >
-    <header className="mb-6 flex items-center gap-2">
+    <header className="mb-6 flex flex-wrap items-center gap-2">
       <Icon className="w-5 h-5 text-[#5B7AA0]" />
       <h2 className="text-sm font-bold uppercase tracking-widest text-white">{title}</h2>
     </header>
@@ -204,14 +204,14 @@ const PanelTabs = ({ options, value, onChange, label }) => (
           aria-selected={active}
           onClick={() => onChange(option)}
           className={`relative shrink-0 rounded-full px-4 py-2 text-[11px] font-bold uppercase tracking-wider transition-colors whitespace-nowrap ${
-            active ? 'text-white' : 'text-slate-400 hover:text-slate-900'
+            active ? 'text-white' : 'text-slate-400 hover:opacity-80'
           }`}
         >
           {active && (
             <Motion.span
               layoutId="statistics-month-tab"
               transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-              className="absolute inset-0 rounded-full bg-[#2E4A73] shadow-lg"
+              className="absolute inset-0 rounded-full bg-accent shadow-lg"
             />
           )}
           <span className="relative">{option}</span>
@@ -367,7 +367,7 @@ export const StatisticsView = ({ dataList, theme = 'light', accent = 'navy' }) =
       </header>
 
       {/* Filters */}
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-2">
         <div className="flex items-center gap-2">
           <Filter className="w-4 h-4 text-slate-400" />
           <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">Filtrer par Mois</h2>

@@ -23,13 +23,13 @@ export const SettingsView = ({ typeOptions, natureOptions, handleAddOption, hand
               <PlusCircle className="w-4 h-4 text-cyan-500" />
               <h2 className="text-xs font-bold uppercase tracking-widest text-white">Options de Type</h2>
             </div>
-            <button onClick={() => handleAddOption('type')} className="text-[10px] font-bold uppercase tracking-widest text-cyan-400 hover:text-white">Ajouter</button>
+            <button onClick={() => handleAddOption('type')} className="text-[10px] font-bold uppercase tracking-widest text-cyan-400 hover:opacity-80">Ajouter</button>
           </div>
           <div className="space-y-2">
             {typeOptions.map(opt => (
               <div key={opt} className="flex items-center justify-between p-3 bg-white/5 rounded-xl border border-white/10 group">
                 <span className="text-sm font-medium text-slate-200">{opt}</span>
-                <button onClick={() => handleRemoveOption('type', opt)} className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-[color,background-color,border-color,transform,opacity]">
+                <button onClick={() => handleRemoveOption('type', opt)} aria-label={`Supprimer le type ${opt}`} className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-[color,background-color,border-color,transform,opacity]">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
@@ -44,13 +44,13 @@ export const SettingsView = ({ typeOptions, natureOptions, handleAddOption, hand
               <PlusCircle className="w-4 h-4 text-cyan-500" />
               <h2 className="text-xs font-bold uppercase tracking-widest text-white">Options de Nature</h2>
             </div>
-            <button onClick={() => handleAddOption('nature')} className="text-[10px] font-bold uppercase tracking-widest text-cyan-400 hover:text-white">Ajouter</button>
+            <button onClick={() => handleAddOption('nature')} className="text-[10px] font-bold uppercase tracking-widest text-cyan-400 hover:opacity-80">Ajouter</button>
           </div>
           <div className="space-y-2">
             {natureOptions.map(opt => (
               <div key={opt} className="flex items-center justify-between p-3 bg-white/5 rounded-xl border border-white/10 group">
                 <span className="text-sm font-medium text-slate-200">{opt}</span>
-                <button onClick={() => handleRemoveOption('nature', opt)} className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-[color,background-color,border-color,transform,opacity]">
+                <button onClick={() => handleRemoveOption('nature', opt)} aria-label={`Supprimer la nature ${opt}`} className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-[color,background-color,border-color,transform,opacity]">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>

@@ -359,14 +359,14 @@ function App() {
     return (
       <div className={`min-h-screen flex flex-col ${theme === 'dark' ? 'bg-[#0F172A]' : 'bg-[#EEF2F7]'}`}>
         <header className="bg-[#16294D] text-white">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
-            <img src="/logo-hydracane.png" alt="HYDRAUCAN" className="h-10 w-auto object-contain brightness-200" />
-            <div className="flex items-center gap-3">
+          <div className="max-w-5xl mx-auto px-3 sm:px-6 py-4 flex items-center justify-between">
+            <img src="/logo-hydracane.png" alt="HYDRAUCAN" className="h-8 sm:h-10 w-auto object-contain brightness-200" />
+            <div className="flex items-center gap-2 sm:gap-3">
               <AccentPicker accent={accent} onAccentChange={setAccent} />
               <button onClick={toggleTheme} aria-label="Changer de thème" className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/20 px-3 py-1 text-[11px] font-bold hover:bg-white/20 transition">
                 {theme === 'dark' ? 'Clair' : 'Sombre'}
               </button>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/20 px-3 py-1 text-[11px] font-bold">
+              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/20 px-3 py-1 text-[11px] font-bold">
                 <span className="w-1.5 h-1.5 rounded-full bg-cyan-300" /> Espace employés
               </span>
             </div>

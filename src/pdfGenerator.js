@@ -2,6 +2,7 @@
 // statically, so it is not part of the first-load bundle — it is only
 // fetched when a PDF is actually generated.
 import { toast } from 'sonner';
+import { isoToFrench } from './lib/frenchDate';
 
 // Helper to convert images to Base64 (logo only — Réfection PDFs
 // embed no proof photos, they link to them with "Voir photo").
@@ -95,7 +96,7 @@ const buildBody = (entries) => {
       mList.forEach((m, idx) => {
         const isFirst = idx === 0;
         body.push([
-          isFirst && k === i ? (entry.date || '') : '',
+          isFirst && k === i ? (isoToFrench(entry.date) || entry.date || '') : '',
           isFirst ? (entry.reference || '') : '',
           isFirst ? ((entry.type || '') + (isIncomplete ? ' (Incomplète)' : '')) : '',
           isFirst ? ((entry.address || entry.material || '') + (isIncomplete && remainingText && !renderedRemainingAsRows ? `\nReste : ${remainingText}` : '')) : '',
@@ -314,9 +315,9 @@ export const generateIncompleteReportPDF = async (filteredList, selectedMonth, c
     // remaining lines gets one row with its details and the message
     // in the Nature cell.
     const body = lines.length === 0
-      ? [[entry.date || '', entry.reference || '', entry.type || '', entry.address || '', 'Aucun reste à faire renseigné.', '', '', '—', pts.x || '—', pts.y || '—']]
+      ? [[isoToFrench(entry.date) || entry.date || '', entry.reference || '', entry.type || '', entry.address || '', 'Aucun reste à faire renseigné.', '', '', '—', pts.x || '—', pts.y || '—']]
       : lines.map((line, idx) => [
-          idx === 0 ? (entry.date || '') : '',
+          idx === 0 ? (isoToFrench(entry.date) || entry.date || '') : '',
           idx === 0 ? (entry.reference || '') : '',
           idx === 0 ? (entry.type || '') : '',
           idx === 0 ? (entry.address || '') : '',

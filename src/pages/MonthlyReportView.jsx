@@ -36,7 +36,7 @@ export const MonthlyReportView = ({
           <p className="text-slate-400 text-sm font-medium">Gérez et exportez vos rapports de travail mensuels avec précision.</p>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 w-full lg:w-auto">
           <div className="search-bar">
             <Search className="w-4 h-4 text-slate-400" />
             <input 
@@ -125,7 +125,7 @@ export const MonthlyReportView = ({
           <div className="col-span-1 md:col-span-3 lg:col-span-6 flex flex-col sm:flex-row gap-2 w-full mt-2">
             <button type="submit" disabled={isSubmitting} className="btn-primary flex-1">
               {isSubmitting ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : (editingId ? <Edit2 className="w-4 h-4" /> : <Plus className="w-4 h-4" />)}
-              {editingId ? "MAJ" : "Ajouter"}
+              {editingId ? "Mettre à jour" : "Ajouter"}
             </button>
             <button type="button" onClick={() => setShowFicheDetails(!showFicheDetails)} className="px-4 sm:flex-none justify-center border border-line bg-white hover:bg-slate-50 text-slate-900 font-bold rounded-xl transition-[color,background-color,border-color,transform,opacity] h-[42px] flex items-center gap-2">
               <FileText className="w-4 h-4" /> {showFicheDetails ? "Masquer la Fiche EAU" : "Ajouter les détails de la Fiche EAU"}
@@ -204,7 +204,7 @@ export const MonthlyReportView = ({
 
       {/* Filters & Table */}
       <section className="space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <div className="flex items-center gap-2">
             <Filter className="w-4 h-4 text-slate-400" />
             <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">Filtrer les Enregistrements</h2>
@@ -231,7 +231,7 @@ export const MonthlyReportView = ({
           </p>
         )}
 
-        <div className="bg-slate-900/40 backdrop-blur-xl rounded-2xl border border-line overflow-x-auto shadow-lg">
+        <div className="hidden md:block bg-slate-900/40 backdrop-blur-xl rounded-2xl border border-line overflow-x-auto shadow-lg">
           <div className="data-row bg-white/5 border-b-2 border-line">
             <div className="col-header">Date</div>
             <div className="col-header">Références</div>
@@ -272,6 +272,7 @@ export const MonthlyReportView = ({
                         }}
                         className="p-2 text-slate-300 hover:text-indigo-500 hover:bg-indigo-50 rounded-lg transition-[color,background-color,border-color,transform,opacity] opacity-0 group-hover:opacity-100"
                         title="Modifier (Avec Fiche)"
+                        aria-label={`Modifier l'enregistrement ${item.ref}`}
                       >
                         <Edit2 className="w-4 h-4" />
                       </button>
@@ -279,6 +280,7 @@ export const MonthlyReportView = ({
                         onClick={() => handleDelete(item.id)}
                         className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-[color,background-color,border-color,transform,opacity] opacity-0 group-hover:opacity-100"
                         title="Supprimer"
+                        aria-label={`Supprimer l'enregistrement ${item.ref}`}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -304,15 +306,50 @@ export const MonthlyReportView = ({
           </div>
         </div>
 
+        {/* Mobile Card List — < md only (Phase 2) */}
+        <div className="md:hidden space-y-3">
+          {paginatedList.length === 0 ? (
+            <div className="bg-slate-900/40 backdrop-blur-xl rounded-2xl border border-line p-6 text-center text-sm text-slate-400">
+              {searchTerm ? `Aucun résultat pour "${searchTerm}".` : 'Tout est à jour ! Aucun rapport pour cette période.'}
+            </div>
+          ) : (
+            paginatedList.map((item) => (
+              <div key={item.id} className="bg-slate-900/40 backdrop-blur-xl rounded-2xl border border-line p-4 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-bold text-white font-mono">{isoToFrench(item.date) || item.date || '—'}</div>
+                    <div className="text-xs text-slate-400 font-mono">{item.reference || '—'}</div>
+                  </div>
+                  <span className="text-xs font-bold text-slate-300">{item.type || '—'}</span>
+                </div>
+                <div className="text-xs text-slate-300">Nature : {item.nature || '—'}</div>
+                <div className="text-xs text-slate-400">Matériel : {formatMaterialsData(item.materialsData) || item.material || '—'}</div>
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-line">
+                  <button onClick={() => generateReportPDF([item], selectedMonth, `Rapport - ${item.reference || 'sans référence'} - ${isoToFrench(item.date) || item.date || ''}`)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/10 text-cyan-400 text-xs font-bold hover:bg-cyan-500/20">
+                    <FileDown className="w-3.5 h-3.5" /> PDF
+                  </button>
+                  <button onClick={() => { handleEdit(item); setShowFicheDetails(true); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 text-slate-300 text-xs font-bold border border-white/10 hover:bg-white/10">
+                    <Edit2 className="w-3.5 h-3.5" /> Modifier
+                  </button>
+                  <button onClick={() => handleDelete(item.id)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 text-red-400 text-xs font-bold hover:bg-red-500/20">
+                    <Trash2 className="w-3.5 h-3.5" /> Supprimer
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
         {/* Pagination Controls */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4">
             <p className="text-xs font-medium text-slate-400">
               Affichage de{' '}<span className="text-white">{(currentPage - 1) * ITEMS_PER_PAGE + 1}</span>{' '}à{' '}<span className="text-white">{Math.min(currentPage * ITEMS_PER_PAGE, filteredList.length)}</span>{' '}sur{' '}<span className="text-white">{filteredList.length}</span>{' '}résultats
             </p>
             <div className="flex items-center gap-2">
               <button 
                 onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                aria-label="Page précédente"
                 disabled={currentPage === 1}
                 className="p-2 border border-line rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-[color,background-color,border-color,transform,opacity]"
               >
@@ -331,6 +368,7 @@ export const MonthlyReportView = ({
                     <button
                       key={page}
                       onClick={() => setCurrentPage(page)}
+                      aria-label={`Page ${page}`}
                       className={`w-8 h-8 text-xs font-bold rounded-lg transition-[color,background-color,border-color,transform,opacity] ${currentPage === page ? 'bg-cyan-500 text-white shadow-lg shadow-cyan-500/20' : 'hover:bg-white/10 text-slate-400'}`}
                     >
                       {page}
@@ -340,6 +378,7 @@ export const MonthlyReportView = ({
               </div>
               <button 
                 onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                aria-label="Page suivante"
                 disabled={currentPage === totalPages}
                 className="p-2 border border-line rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-[color,background-color,border-color,transform,opacity]"
               >

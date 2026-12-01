@@ -77,6 +77,22 @@ export default function LocationMapPicker({
   const [manualY, setManualY] = useState('');
   const [flyTarget, setFlyTarget] = useState(null);
 
+  // Phase 3 (Hydrogen): Escape closes the picker; lock body scroll
+  // while it is open.
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, onClose]);
+
   // Same "adjust state during render" reset pattern as the old picker:
   // the point list is reset from initialPoints when the modal opens.
   // initialPoints is a stable state reference from the parent (it only
@@ -172,20 +188,21 @@ export default function LocationMapPicker({
     <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center p-2 sm:p-6 backdrop-blur-md bg-slate-900/60">
       <div className="relative w-full max-w-4xl h-[95vh] sm:h-[92vh] flex flex-col rounded-2xl sm:rounded-[32px] shadow-2xl overflow-hidden bg-white/95 border border-white/40">
         {/* Header */}
-        <div className="px-4 sm:px-8 py-3 flex justify-between items-center bg-gradient-to-b from-white to-white/80 border-b border-slate-100">
+        <div className="px-3.5 sm:px-8 py-3 flex justify-between items-center bg-gradient-to-b from-white to-white/80 border-b border-slate-100">
           <div className="flex gap-3 items-center">
-            <div className="w-10 h-10 rounded-2xl bg-cyan-500/20 flex items-center justify-center text-cyan-500 ring-1 ring-cyan-500/30">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-cyan-500/20 flex items-center justify-center text-cyan-500 ring-1 ring-cyan-500/30">
               <MapPin className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-black text-slate-900">Choisir la localisation</h3>
-              <p className="text-[11px] sm:text-xs font-medium text-slate-500">
+              <p className="hidden sm:block text-[11px] sm:text-xs font-medium text-slate-500">
                 Touchez la carte pour placer un point — X/Y calculés automatiquement
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
+            aria-label="Fermer la carte"
             className="w-9 h-9 flex items-center justify-center rounded-full bg-slate-50 border border-slate-200 hover:bg-rose-50 transition"
           >
             <CloseIcon className="w-5 h-5 text-slate-400" />
@@ -231,10 +248,10 @@ export default function LocationMapPicker({
               </button>
             </div>
             {points.length === 0 && (
-              <div className="absolute inset-0 z-[400] flex items-center justify-center pointer-events-none">
-                <div className="px-5 py-3 rounded-2xl shadow-xl bg-white/95 text-slate-900 border border-white text-center">
-                  <p className="text-sm font-bold">Touchez la carte pour placer un point</p>
-                  <p className="text-xs text-slate-500 font-medium">ou utilisez « Me localiser »</p>
+              <div className="absolute top-14 sm:top-3 inset-x-3 z-[400] pointer-events-none">
+                <div className="px-3 py-2 rounded-lg shadow-xl bg-white/95 text-slate-900 border border-white text-center">
+                  <p className="text-xs sm:text-sm font-bold">Touchez la carte pour placer un point</p>
+                  <p className="hidden sm:block text-xs text-slate-500 font-medium">ou utilisez « Me localiser »</p>
                 </div>
               </div>
             )}
@@ -242,11 +259,12 @@ export default function LocationMapPicker({
         </div>
 
         {/* Zone + manual X/Y fallback */}
-        <div className="px-4 sm:px-8 py-2.5 bg-slate-100/80 border-t border-slate-200 flex flex-wrap items-center gap-2">
+        <div className="px-3.5 sm:px-8 py-2.5 bg-slate-100/80 border-t border-slate-200 grid grid-cols-2 sm:flex flex-wrap items-center gap-2">
           <select
             value={zone}
             onChange={(e) => setZone(e.target.value)}
-            className="px-2.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700"
+            aria-label="Zone Lambert"
+            className="col-span-2 w-full sm:w-auto px-2.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700"
           >
             {ZONES.map((z) => (
               <option key={z} value={z}>{ZONE_SHORT[z]}</option>
@@ -256,22 +274,24 @@ export default function LocationMapPicker({
             type="text"
             inputMode="decimal"
             placeholder="X (Lambert)"
+            aria-label="Coordonnée X (Lambert)"
             value={manualX}
             onChange={(e) => setManualX(e.target.value)}
-            className="w-28 sm:w-36 px-3 py-1.5 rounded-xl text-xs font-mono bg-white border border-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="w-full sm:w-36 px-3 py-1.5 rounded-xl text-xs font-mono bg-white border border-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500"
           />
           <input
             type="text"
             inputMode="decimal"
             placeholder="Y (Lambert)"
+            aria-label="Coordonnée Y (Lambert)"
             value={manualY}
             onChange={(e) => setManualY(e.target.value)}
-            className="w-28 sm:w-36 px-3 py-1.5 rounded-xl text-xs font-mono bg-white border border-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="w-full sm:w-36 px-3 py-1.5 rounded-xl text-xs font-mono bg-white border border-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500"
           />
           <button
             type="button"
             onClick={handleManualAdd}
-            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-900 transition"
+            className="col-span-2 sm:col-span-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-white hover:bg-slate-900 transition"
           >
             + Ajouter
           </button>

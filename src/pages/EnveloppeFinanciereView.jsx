@@ -261,6 +261,21 @@ export const EnveloppeFinanciereView = ({ user }) => {
     if (!editingId) resetForm();
   }, [editingId, resetForm]);
 
+  // Phase 3 (Hydrogen): Escape closes the proof-reuse modal; lock body
+  // scroll while it is open.
+  useEffect(() => {
+    if (!reuseTarget) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setReuseTarget(null);
+    };
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [reuseTarget]);
+
   const handleEditClick = (report) => {
     setHeader(report.header || { beneficiaire: '', montantAlloue: '' });
     // Normalize old reports: missing proof fields become null (not
@@ -368,7 +383,7 @@ export const EnveloppeFinanciereView = ({ user }) => {
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (!file || !activeUpload.rowId || !activeUpload.field) return;
-    if (file.size > 2 * 1024 * 1024) return toast.error("Image trop lourde (max 2MB)");
+    if (file.size > 10 * 1024 * 1024) return toast.error("Image trop lourde (max 10MB)");
 
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -514,7 +529,7 @@ export const EnveloppeFinanciereView = ({ user }) => {
     // --- 2. MAIN TABLE ---
     const tableBody = processedRows.map((d, index) => [
       index + 1,
-      d.date || '',
+      isoToFrench(d.date) || d.date || '',
       d.cimentQt, moneyDH(d.cimentPrix), d.cimentTotal ? moneyDH(d.cimentTotal) : '',
       hasMaterialUse(d) ? materialLabelOf(d) : '———',
       d.argileQt, moneyDH(d.argilePrix), d.argileTotal ? moneyDH(d.argileTotal) : '',
@@ -685,7 +700,7 @@ export const EnveloppeFinanciereView = ({ user }) => {
   if (loading) return <div className="p-10 flex justify-center"><Loader2 className="w-8 h-8 text-cyan-400 animate-spin" /></div>;
 
   return (
-    <section className="p-2 md:p-6" dir="ltr">
+    <section className="p-0 sm:p-2 md:p-6" dir="ltr">
       <input type="file" accept="image/*" ref={fileInputRef} onChange={handleImageChange} className="hidden" />
 
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
@@ -696,7 +711,7 @@ export const EnveloppeFinanciereView = ({ user }) => {
           <p className="text-sm text-slate-400 mt-1">Gérez vos dépenses et joignez les preuves.</p>
         </div>
         
-        <div className="flex gap-2 w-full md:w-auto">
+        <div className="flex flex-wrap gap-2 w-full md:w-auto">
           <button onClick={() => downloadPDF(header, rows)} className="flex-1 md:flex-none justify-center bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-sm font-bold px-4 py-2 rounded-xl transition flex items-center gap-2">
             <FileDown className="w-4 h-4" />
             PDF
@@ -732,7 +747,7 @@ export const EnveloppeFinanciereView = ({ user }) => {
             <Plus className="w-3.5 h-3.5" /> Ajouter une ligne
           </button>
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto hidden md:block">
           {/* Audit fix phase 5 (copy only): the form table forced a
               1200px minimum, so it scrolled sideways on most desktops.
               1020px still scrolls on phones, but fits the desktop
@@ -780,7 +795,7 @@ export const EnveloppeFinanciereView = ({ user }) => {
                   <td className="border border-slate-800 p-1 align-top">
                     {d.cimentTotal > 0 && (
                       d.cimentImg ? (
-                        <div className="relative group"><img src={d.cimentImg} className="h-8 w-full object-cover rounded border border-slate-600" /><button onClick={() => removeImage(d.id, 'cimentImg')} className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><X className="w-3 h-3 text-white"/></button></div>
+                        <div className="relative group"><img src={d.cimentImg} className="h-8 w-full object-cover rounded border border-slate-600" /><button onClick={() => removeImage(d.id, 'cimentImg')} aria-label="Supprimer la preuve" className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><X className="w-3 h-3 text-white"/></button></div>
                       ) : (<><button onClick={() => triggerImageUpload(d.id, 'cimentImg')} className={imgButtonClass}><ImageIcon className="w-3 h-3"/>Preuve</button><button onClick={() => setReuseTarget({ rowId: d.id, field: 'cimentImg' })} className={imgButtonClass}><Copy className="w-3 h-3"/>Réutiliser</button></>)
                     )}
                   </td>
@@ -800,7 +815,7 @@ export const EnveloppeFinanciereView = ({ user }) => {
                   <td className="border border-slate-800 p-1 align-top">
                     {d.argileTotal > 0 && (
                       d.argileImg ? (
-                        <div className="relative group"><img src={d.argileImg} className="h-8 w-full object-cover rounded border border-slate-600" /><button onClick={() => removeImage(d.id, 'argileImg')} className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><X className="w-3 h-3 text-white"/></button></div>
+                        <div className="relative group"><img src={d.argileImg} className="h-8 w-full object-cover rounded border border-slate-600" /><button onClick={() => removeImage(d.id, 'argileImg')} aria-label="Supprimer la preuve" className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><X className="w-3 h-3 text-white"/></button></div>
                       ) : (<><button onClick={() => triggerImageUpload(d.id, 'argileImg')} className={imgButtonClass}><ImageIcon className="w-3 h-3"/>Preuve</button><button onClick={() => setReuseTarget({ rowId: d.id, field: 'argileImg' })} className={imgButtonClass}><Copy className="w-3 h-3"/>Réutiliser</button></>)
                     )}
                   </td>
@@ -809,7 +824,7 @@ export const EnveloppeFinanciereView = ({ user }) => {
                   <td className="border border-slate-800 p-1 align-top">
                     {d.carburant > 0 && (
                       d.carburantImg ? (
-                        <div className="relative group"><img src={d.carburantImg} className="h-8 w-full object-cover rounded border border-slate-600" /><button onClick={() => removeImage(d.id, 'carburantImg')} className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><X className="w-3 h-3 text-white"/></button></div>
+                        <div className="relative group"><img src={d.carburantImg} className="h-8 w-full object-cover rounded border border-slate-600" /><button onClick={() => removeImage(d.id, 'carburantImg')} aria-label="Supprimer la preuve" className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><X className="w-3 h-3 text-white"/></button></div>
                       ) : (<><button onClick={() => triggerImageUpload(d.id, 'carburantImg')} className={imgButtonClass}><ImageIcon className="w-3 h-3"/>Preuve</button><button onClick={() => setReuseTarget({ rowId: d.id, field: 'carburantImg' })} className={imgButtonClass}><Copy className="w-3 h-3"/>Réutiliser</button></>)
                     )}
                   </td>
@@ -821,36 +836,199 @@ export const EnveloppeFinanciereView = ({ user }) => {
                   <td className="border border-slate-800 p-1 align-top">
                     {d.autres > 0 && (
                       d.autresImg ? (
-                        <div className="relative group"><img src={d.autresImg} className="h-8 w-full object-cover rounded border border-slate-600" /><button onClick={() => removeImage(d.id, 'autresImg')} className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><X className="w-3 h-3 text-white"/></button></div>
+                        <div className="relative group"><img src={d.autresImg} className="h-8 w-full object-cover rounded border border-slate-600" /><button onClick={() => removeImage(d.id, 'autresImg')} aria-label="Supprimer la preuve" className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><X className="w-3 h-3 text-white"/></button></div>
                       ) : (<><button onClick={() => triggerImageUpload(d.id, 'autresImg')} className={imgButtonClass}><ImageIcon className="w-3 h-3"/>Preuve</button><button onClick={() => setReuseTarget({ rowId: d.id, field: 'autresImg' })} className={imgButtonClass}><Copy className="w-3 h-3"/>Réutiliser</button></>)
                     )}
                   </td>
 
                   <td className="text-center font-bold text-emerald-400 border border-slate-800 bg-slate-900/30">{d.totalLigne ? moneyDH(d.totalLigne) : ''}</td>
                   <td className="text-center border border-slate-800">
-                    <button onClick={() => removeRow(d.id)} disabled={rows.length === 1} className="text-slate-500 hover:text-red-400 disabled:opacity-30 p-1"><Trash2 className="w-4 h-4" /></button>
+                    <button onClick={() => removeRow(d.id)} disabled={rows.length === 1} className="text-slate-500 hover:text-red-400 disabled:opacity-30 p-1" aria-label={`Supprimer la ligne ${i + 1}`}><Trash2 className="w-4 h-4" /></button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        {/* Mobile card-per-ligne editor — < md only (Phase 2). Same
+            calculatedRows and handlers as the desktop table above. */}
+        <div className="md:hidden space-y-3">
+          {calculatedRows.map((d, i) => (
+            <div key={d.id} className="bg-slate-900/50 border border-slate-700/60 rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-300">Ligne {i + 1}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono font-bold text-emerald-400">{d.totalLigne ? moneyDH(d.totalLigne) : ''}</span>
+                  <button onClick={() => removeRow(d.id)} disabled={rows.length === 1} className="text-slate-500 hover:text-red-400 disabled:opacity-30 p-1" title="Supprimer la ligne" aria-label={`Supprimer la ligne ${i + 1}`}>
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className={labelClass}>Date</label>
+                <FrenchDateInput name="date" value={d.date} onChange={(e) => handleRowChange(d.id, 'date', e.target.value)} className={inputHeaderClass} />
+              </div>
+              {/* Ciment */}
+              <div className="border-t border-slate-800 pt-3 space-y-2">
+                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Ciment</div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className={labelClass}>Qt (sac)</label>
+                    <input type="number" inputMode="decimal" value={d.cimentQt} onChange={(e) => handleRowChange(d.id, 'cimentQt', e.target.value)} className={inputHeaderClass} />
+                  </div>
+                  <div>
+                    <label className={labelClass}>P.U. (DH)</label>
+                    <input type="number" inputMode="decimal" value={d.cimentPrix} onChange={(e) => handleRowChange(d.id, 'cimentPrix', e.target.value)} className={inputHeaderClass} />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Total</label>
+                    <div className="px-2 py-2.5 text-sm font-mono font-bold text-slate-300">{d.cimentTotal ? moneyDH(d.cimentTotal) : '———'}</div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={labelClass}>Preuve</span>
+                  {d.cimentTotal > 0 ? (
+                    d.cimentImg ? (
+                      <span className="flex items-center gap-2">
+                        <img src={d.cimentImg} alt="Preuve" className="w-10 h-10 object-cover rounded-md border border-line" />
+                        <button onClick={() => removeImage(d.id, 'cimentImg')} className="text-[10px] text-red-500 font-bold hover:underline">Retirer</button>
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-2">
+                        <button onClick={() => triggerImageUpload(d.id, 'cimentImg')} className={imgButtonClass}><ImageIcon className="w-3 h-3" />Preuve</button>
+                        <button onClick={() => setReuseTarget({ rowId: d.id, field: 'cimentImg' })} className={imgButtonClass}><Copy className="w-3 h-3" />Réutiliser</button>
+                      </span>
+                    )
+                  ) : (
+                    <span className="text-slate-400 text-xs">———</span>
+                  )}
+                </div>
+              </div>
+              {/* Matériau utilisé */}
+              <div className="border-t border-slate-800 pt-3 space-y-2">
+                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Matériau utilisé</div>
+                {hasMaterialUse(d) ? (
+                  <div>
+                    <label className={labelClass}>Type</label>
+                    <select value={d.argileType} onChange={(e) => handleRowChange(d.id, 'argileType', e.target.value)} className={inputHeaderClass}>
+                      {MATERIAL_TYPES.map((t) => (<option key={t} value={t}>{t}</option>))}
+                    </select>
+                    {d.argileType === 'Autre' && (
+                      <input type="text" placeholder="Précisez le type" value={d.argileCustomType} onChange={(e) => handleRowChange(d.id, 'argileCustomType', e.target.value)} className={`${inputHeaderClass} mt-2`} />
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-xs text-slate-400">Matériau : ——— (saisissez une quantité pour choisir le type)</div>
+                )}
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className={labelClass}>Qt</label>
+                    <input type="number" inputMode="decimal" value={d.argileQt} onChange={(e) => handleRowChange(d.id, 'argileQt', e.target.value)} className={inputHeaderClass} />
+                  </div>
+                  <div>
+                    <label className={labelClass}>P.U. (DH)</label>
+                    <input type="number" inputMode="decimal" value={d.argilePrix} onChange={(e) => handleRowChange(d.id, 'argilePrix', e.target.value)} className={inputHeaderClass} />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Total</label>
+                    <div className="px-2 py-2.5 text-sm font-mono font-bold text-slate-300">{d.argileTotal ? moneyDH(d.argileTotal) : '———'}</div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={labelClass}>Preuve</span>
+                  {d.argileTotal > 0 ? (
+                    d.argileImg ? (
+                      <span className="flex items-center gap-2">
+                        <img src={d.argileImg} alt="Preuve" className="w-10 h-10 object-cover rounded-md border border-line" />
+                        <button onClick={() => removeImage(d.id, 'argileImg')} className="text-[10px] text-red-500 font-bold hover:underline">Retirer</button>
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-2">
+                        <button onClick={() => triggerImageUpload(d.id, 'argileImg')} className={imgButtonClass}><ImageIcon className="w-3 h-3" />Preuve</button>
+                        <button onClick={() => setReuseTarget({ rowId: d.id, field: 'argileImg' })} className={imgButtonClass}><Copy className="w-3 h-3" />Réutiliser</button>
+                      </span>
+                    )
+                  ) : (
+                    <span className="text-slate-400 text-xs">———</span>
+                  )}
+                </div>
+              </div>
+              {/* Carburant */}
+              <div className="border-t border-slate-800 pt-3 space-y-2">
+                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Carburant</div>
+                <div>
+                  <label className={labelClass}>Montant (DH)</label>
+                  <input type="number" inputMode="decimal" value={d.carburant} onChange={(e) => handleRowChange(d.id, 'carburant', e.target.value)} className={inputHeaderClass} />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={labelClass}>Preuve</span>
+                  {d.carburant > 0 ? (
+                    d.carburantImg ? (
+                      <span className="flex items-center gap-2">
+                        <img src={d.carburantImg} alt="Preuve" className="w-10 h-10 object-cover rounded-md border border-line" />
+                        <button onClick={() => removeImage(d.id, 'carburantImg')} className="text-[10px] text-red-500 font-bold hover:underline">Retirer</button>
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-2">
+                        <button onClick={() => triggerImageUpload(d.id, 'carburantImg')} className={imgButtonClass}><ImageIcon className="w-3 h-3" />Preuve</button>
+                        <button onClick={() => setReuseTarget({ rowId: d.id, field: 'carburantImg' })} className={imgButtonClass}><Copy className="w-3 h-3" />Réutiliser</button>
+                      </span>
+                    )
+                  ) : (
+                    <span className="text-slate-400 text-xs">———</span>
+                  )}
+                </div>
+              </div>
+              {/* Autres */}
+              <div className="border-t border-slate-800 pt-3 space-y-2">
+                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Autres</div>
+                <div>
+                  <label className={labelClass}>Type</label>
+                  <input type="text" placeholder="Taper ce que c'est…" value={d.autresType || ''} onChange={(e) => handleRowChange(d.id, 'autresType', e.target.value)} className={inputHeaderClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Montant (DH)</label>
+                  <input type="number" inputMode="decimal" value={d.autres} onChange={(e) => handleRowChange(d.id, 'autres', e.target.value)} className={inputHeaderClass} />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={labelClass}>Preuve</span>
+                  {d.autres > 0 ? (
+                    d.autresImg ? (
+                      <span className="flex items-center gap-2">
+                        <img src={d.autresImg} alt="Preuve" className="w-10 h-10 object-cover rounded-md border border-line" />
+                        <button onClick={() => removeImage(d.id, 'autresImg')} className="text-[10px] text-red-500 font-bold hover:underline">Retirer</button>
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-2">
+                        <button onClick={() => triggerImageUpload(d.id, 'autresImg')} className={imgButtonClass}><ImageIcon className="w-3 h-3" />Preuve</button>
+                        <button onClick={() => setReuseTarget({ rowId: d.id, field: 'autresImg' })} className={imgButtonClass}><Copy className="w-3 h-3" />Réutiliser</button>
+                      </span>
+                    )
+                  ) : (
+                    <span className="text-slate-400 text-xs">———</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {reuseTarget && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setReuseTarget(null)}>
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full max-h-[80vh] overflow-y-auto p-5" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full max-h-[80vh] overflow-y-auto p-5" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-1">
-              <h3 className="font-bold text-white text-sm">Réutiliser une preuve existante</h3>
-              <button onClick={() => setReuseTarget(null)} className="text-slate-400 hover:text-white p-1"><X className="w-5 h-5" /></button>
+              <h3 className="font-bold text-slate-900 text-sm">Réutiliser une preuve existante</h3>
+              <button onClick={() => setReuseTarget(null)} className="text-slate-400 hover:text-slate-700 p-1"><X className="w-5 h-5" /></button>
             </div>
-            <p className="text-xs text-slate-400 mb-4">Une même preuve peut couvrir plusieurs consommations, quelle que soit leur date ou leur type. Choisissez une image déjà utilisée :</p>
+            <p className="text-xs text-slate-500 mb-4">Une même preuve peut couvrir plusieurs consommations, quelle que soit leur date ou leur type. Choisissez une image déjà utilisée :</p>
             {availableProofs().length === 0 ? (
               <p className="text-center text-slate-500 py-8 text-sm">Aucune preuve existante pour le moment — ajoutez d'abord une preuve à une consommation.</p>
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 {availableProofs().map((p, idx) => (
-                  <button key={idx} onClick={() => applyReusedProof(p.img)} className="text-left border border-slate-700 hover:border-cyan-500 rounded-xl overflow-hidden transition group">
+                  <button key={idx} onClick={() => applyReusedProof(p.img)} className="text-left border border-slate-200 hover:border-cyan-600 bg-slate-50 rounded-xl overflow-hidden transition group">
                     <img src={p.img} className="h-24 w-full object-cover" />
                     <span className="block text-[11px] text-slate-300 px-2 py-1.5 group-hover:text-cyan-300">{p.label}</span>
                   </button>
@@ -901,7 +1079,8 @@ export const EnveloppeFinanciereView = ({ user }) => {
         {filteredReports.length === 0 ? (
           <p className="text-center text-slate-500 py-10 text-sm">Aucun rapport sauvegardé</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="overflow-x-auto hidden md:block">
             {/* Audit fix phase 5 (copy only): 860px minimum made the
                 saved-reports table scroll on narrow desktops; 720px
                 fits sooner. Phones still scroll, as before. */}
@@ -948,7 +1127,7 @@ export const EnveloppeFinanciereView = ({ user }) => {
                           <button onClick={() => handleEditClick(r)} className="text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg p-1.5 transition" title="Modifier">
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
-                          <button onClick={() => deleteReport(r.id)} className="text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg p-1.5 transition" title="Supprimer">
+                          <button onClick={() => deleteReport(r.id)} className="text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg p-1.5 transition" title="Supprimer" aria-label="Supprimer le rapport">
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -959,6 +1138,58 @@ export const EnveloppeFinanciereView = ({ user }) => {
               </tbody>
             </table>
           </div>
+
+          {/* Mobile cards — Saved Reports, < md only (Phase 2) */}
+          <div className="md:hidden space-y-3 mt-3">
+            {filteredReports.map((r) => {
+              const totDepense = r.rows.reduce((s, row) => {
+                const cim = (Number(row.cimentQt) || 0) * (Number(row.cimentPrix) || 0);
+                const arg = (Number(row.argileQt) || 0) * (Number(row.argilePrix) || 0);
+                const car = Number(row.carburant) || 0;
+                const aut = Number(row.autres) || 0;
+                return s + cim + arg + car + aut;
+              }, 0);
+              const alloue = Number(r.header.montantAlloue) || 0;
+              const solde = alloue - totDepense;
+              return (
+                <div key={r.id} className="bg-slate-900/50 border border-slate-700/60 rounded-2xl p-4 space-y-2">
+                  <div>
+                    <div className="text-sm font-bold text-white">{r.header.beneficiaire || 'Sans nom'}</div>
+                    {createdAtFr(r.createdAt) && (
+                      <div className="text-[10px] text-slate-500">Créé le {createdAtFr(r.createdAt)}</div>
+                    )}
+                    <div className="text-xs text-slate-400 font-mono mt-0.5">{reportPeriod(r.rows)}</div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-center border-t border-slate-800 pt-2">
+                    <div>
+                      <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Alloué</div>
+                      <div className="text-xs font-mono font-bold text-slate-200">{moneyDH(alloue)}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Dépensé</div>
+                      <div className="text-xs font-mono font-bold text-slate-200">{moneyDH(totDepense)}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Solde</div>
+                      <div className="text-xs font-mono font-bold text-slate-200">{moneyDH(solde)}</div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
+                    <button onClick={() => downloadPDF(r.header, r.rows)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/10 text-cyan-400 text-xs font-bold hover:bg-cyan-500/20">
+                      <FileDown className="w-3.5 h-3.5" /> PDF
+                    </button>
+                    <button onClick={() => handleEditClick(r)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 text-slate-300 text-xs font-bold border border-white/10 hover:bg-white/10">
+                      <Edit2 className="w-3.5 h-3.5" /> Modifier
+                    </button>
+                    <button onClick={() => deleteReport(r.id)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 text-red-400 text-xs font-bold hover:bg-red-500/20">
+                      <Trash2 className="w-3.5 h-3.5" /> Supprimer
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          </>
         )}
       </div>
     </section>

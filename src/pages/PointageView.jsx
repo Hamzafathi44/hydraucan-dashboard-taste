@@ -114,7 +114,7 @@ export const PointageView = ({ user }) => {
             
             <form onSubmit={submitAddWorker} className="flex gap-2 mb-6">
               <input type="text" placeholder="Nom de l'ouvrier..." value={newWorkerName} onChange={(e) => setNewWorkerName(e.target.value)} className="input-field flex-1" required />
-              <button type="submit" disabled={isSubmitting} className="p-3 bg-cyan-500/20 text-cyan-400 rounded-xl hover:bg-cyan-500/30 transition-[color,background-color,border-color,transform,opacity]"><UserPlus className="w-5 h-5" /></button>
+              <button type="submit" disabled={isSubmitting} aria-label="Ajouter l'ouvrier" className="p-3 bg-cyan-500/20 text-cyan-400 rounded-xl hover:bg-cyan-500/30 transition-[color,background-color,border-color,transform,opacity]"><UserPlus className="w-5 h-5" /></button>
             </form>
 
             <div className="space-y-2 max-h-[300px] overflow-y-auto scrollbar-hide border-t border-line pt-2">
@@ -124,7 +124,7 @@ export const PointageView = ({ user }) => {
                 workers.map(w => (
                   <div key={w.id} className="flex items-center justify-between p-3 bg-white/5 rounded-xl border border-white/5 hover:bg-white/10 transition-colors group">
                     <span className="text-sm font-bold text-slate-200">{w.name}</span>
-                    <button onClick={() => removeWorker(w.id)} className="text-slate-500 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-[color,background-color,border-color,transform,opacity]"><Trash2 className="w-4 h-4" /></button>
+                    <button onClick={() => removeWorker(w.id)} aria-label={`Supprimer l'ouvrier ${w.name}`} className="text-slate-500 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-[color,background-color,border-color,transform,opacity]"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 ))
               )}
@@ -133,7 +133,7 @@ export const PointageView = ({ user }) => {
 
           {/* Manual Entry Form Toggle */}
           <button onClick={() => setShowManualForm(!showManualForm)} className="w-full flex items-center justify-center gap-2 p-3 border border-line bg-white hover:bg-slate-50 text-slate-900 rounded-xl font-bold transition-[color,background-color,border-color,transform,opacity] text-xs">
-            <PlusCircle className="w-4 h-4" /> POINTAGE MANUEL (HORS TIMER)
+            <PlusCircle className="w-4 h-4" /> Pointage manuel (hors chronomètre)
           </button>
 
           <AnimatePresence>
@@ -166,12 +166,12 @@ export const PointageView = ({ user }) => {
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
               <div className="flex items-center gap-2">
                 <Clock className="w-5 h-5 text-cyan-500" />
-                <h2 className="text-sm font-bold uppercase tracking-widest text-white">Timers en Direct</h2>
+                <h2 className="text-sm font-bold uppercase tracking-widest text-white">Pointage en direct</h2>
               </div>
 
               {/* Bulk Selection Actions */}
-              <div className="flex items-center gap-4 bg-slate-900/50 px-4 py-2 rounded-xl border border-line">
-                <button onClick={toggleSelectAll} className="flex items-center gap-2 text-xs font-bold text-slate-400 hover:text-white transition-colors">
+              <div className="flex flex-wrap items-center gap-4 bg-slate-900/50 px-4 py-2 rounded-xl border border-line">
+                <button onClick={toggleSelectAll} className="flex items-center gap-2 text-xs font-bold text-slate-400 hover:opacity-80 transition-colors">
                   {selectedWorkers.length === offlineWorkerCount && offlineWorkerCount > 0 ? <CheckSquare className="w-4 h-4 text-cyan-500" /> : <SquareIcon className="w-4 h-4" />}
                   Tout sélectionner
                 </button>
@@ -213,7 +213,7 @@ export const PointageView = ({ user }) => {
                       <div className="flex justify-between items-start mb-6">
                         <div className="flex items-start gap-3">
                           {!isActive && (
-                            <button onClick={() => toggleWorkerSelection(worker.id)} className="mt-1 text-slate-400 hover:text-cyan-400 transition-colors">
+                            <button onClick={() => toggleWorkerSelection(worker.id)} aria-label={`Sélectionner ${worker.name}`} className="mt-1 text-slate-400 hover:text-cyan-400 transition-colors">
                               {isSelected ? <CheckSquare className="w-5 h-5 text-cyan-500" /> : <SquareIcon className="w-5 h-5" />}
                             </button>
                           )}
@@ -292,7 +292,7 @@ export const PointageView = ({ user }) => {
           )}
         </AnimatePresence>
 
-        <div className="bg-slate-900/40 backdrop-blur-xl rounded-2xl border border-line overflow-x-auto shadow-lg">
+        <div className="hidden md:block bg-slate-900/40 backdrop-blur-xl rounded-2xl border border-line overflow-x-auto shadow-lg">
           <div className="data-row bg-white/5 border-b-2 border-line">
             <div className="col-header flex gap-2"><CalendarIcon className="w-3 h-3"/> Date</div>
             <div className="col-header">Ouvrier</div>
@@ -330,9 +330,9 @@ export const PointageView = ({ user }) => {
                   <div className="flex justify-end data-value data-mono w-24">
                     {editingLogId === item.id ? (
                       <div className="flex gap-1 items-center">
-                        <input type="number" step="0.5" value={editHoursVal} onChange={e => setEditHoursVal(e.target.value)} className="w-14 bg-slate-800 border border-cyan-500 text-white px-1 py-0.5 rounded text-xs text-right outline-none" autoFocus />
-                        <button onClick={() => saveEditHours(item.id)} className="text-green-400"><Check className="w-4 h-4"/></button>
-                        <button onClick={() => setEditingLogId(null)} className="text-red-400"><X className="w-4 h-4"/></button>
+                        <input type="number" step="0.5" value={editHoursVal} onChange={e => setEditHoursVal(e.target.value)} className="w-20 bg-slate-900/50 border border-cyan-500 rounded px-2 py-1 text-white text-xs text-right outline-none" autoFocus />
+                        <button onClick={() => saveEditHours(item.id)} aria-label="Valider les heures" className="text-green-400"><Check className="w-4 h-4"/></button>
+                        <button onClick={() => setEditingLogId(null)} aria-label="Annuler la modification" className="text-red-400"><X className="w-4 h-4"/></button>
                       </div>
                     ) : (
                       (() => {
@@ -363,8 +363,8 @@ export const PointageView = ({ user }) => {
                   </div>
 
                   <div className="flex justify-end gap-1 w-20">
-                    <button onClick={() => { setEditingLogId(item.id); setEditHoursVal(item.totalHours || ''); }} className="p-1.5 text-slate-400 hover:text-indigo-400"><Edit2 className="w-4 h-4" /></button>
-                    <button onClick={() => handleDeleteLog(item.id)} className="p-1.5 text-slate-400 hover:text-red-400"><Trash2 className="w-4 h-4" /></button>
+                    <button onClick={() => { setEditingLogId(item.id); setEditHoursVal(item.totalHours || ''); }} aria-label={`Modifier les heures de ${item.workerName}`} className="p-1.5 text-slate-400 hover:text-indigo-400"><Edit2 className="w-4 h-4" /></button>
+                    <button onClick={() => handleDeleteLog(item.id)} aria-label={`Supprimer le pointage de ${item.workerName}`} className="p-1.5 text-slate-400 hover:text-red-400"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </Motion.div>
               ))) : (
@@ -374,13 +374,74 @@ export const PointageView = ({ user }) => {
           </div>
         </div>
 
+        {/* Mobile Card List — Historique, < md only (Phase 2) */}
+        <div className="md:hidden space-y-3">
+          {paginatedList.length === 0 ? (
+            <div className="bg-slate-900/40 backdrop-blur-xl rounded-2xl border border-line p-6 text-center text-sm text-slate-400">
+              Aucun historique de pointage.
+            </div>
+          ) : (
+            paginatedList.map((item) => {
+              const d = displayPointageHours(item);
+              return (
+                <div key={item.id} className="bg-slate-900/40 backdrop-blur-xl rounded-2xl border border-line p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-sm font-bold text-white">{item.workerName || '—'}</div>
+                      <div className="text-xs text-slate-400 font-mono">{formatDate(item.checkIn || item.date)}</div>
+                    </div>
+                    {item.isManual && <span className="text-[9px] uppercase bg-indigo-500/20 text-indigo-400 px-1.5 py-0.5 rounded font-black border border-indigo-500/30">Manuel</span>}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-center border-t border-line pt-2">
+                    <div>
+                      <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Entrée</div>
+                      <div className="text-xs font-mono font-bold text-slate-200">{formatTime(item.checkIn)}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Sortie</div>
+                      <div className="text-xs font-mono font-bold text-slate-200">{formatSortie(item)}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Heures</div>
+                      {editingLogId === item.id ? (
+                        <div className="flex gap-1 items-center justify-center">
+                          <input type="number" step="0.5" value={editHoursVal} onChange={e => setEditHoursVal(e.target.value)} className="w-16 bg-slate-900/50 border border-cyan-500 rounded px-2 py-1 text-white text-xs text-right outline-none" autoFocus />
+                          <button onClick={() => saveEditHours(item.id)} aria-label="Valider les heures" className="text-green-400"><Check className="w-4 h-4" /></button>
+                          <button onClick={() => setEditingLogId(null)} aria-label="Annuler la modification" className="text-red-400"><X className="w-4 h-4" /></button>
+                        </div>
+                      ) : d.ongoing ? (
+                        <span className="text-xs font-mono font-bold text-slate-400">—</span>
+                      ) : d.invalid ? (
+                        <span title="Durée incohérente : la valeur enregistrée est ignorée (sortie ≤ entrée, ou plus de 24 h). Corrigez les heures avec le crayon, ou supprimez l'enregistrement." className="bg-red-500/10 border border-red-500/30 px-2 py-0.5 rounded-md font-bold inline-flex items-center gap-1">
+                          <span className="text-slate-400 text-xs">—</span>
+                          <span className="text-[9px] uppercase text-red-400">Invalide</span>
+                        </span>
+                      ) : (
+                        <span className="text-xs font-mono font-bold text-slate-200">{d.hours} h</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-line">
+                    <button onClick={() => { setEditingLogId(item.id); setEditHoursVal(item.totalHours || ''); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 text-slate-300 text-xs font-bold border border-white/10 hover:bg-white/10">
+                      <Edit2 className="w-3.5 h-3.5" /> Modifier
+                    </button>
+                    <button onClick={() => handleDeleteLog(item.id)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 text-red-400 text-xs font-bold hover:bg-red-500/20">
+                      <Trash2 className="w-3.5 h-3.5" /> Supprimer
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
         {/* Pagination Controls ... */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4">
              <p className="text-xs font-medium text-slate-400">Page {currentPage} sur {totalPages}</p>
              <div className="flex gap-1">
-               <button onClick={() => setCurrentPage(p => Math.max(p-1, 1))} disabled={currentPage===1} className="p-2 border border-line rounded-lg hover:bg-slate-50 disabled:opacity-50"><ChevronLeft className="w-4 h-4"/></button>
-               <button onClick={() => setCurrentPage(p => Math.min(p+1, totalPages))} disabled={currentPage===totalPages} className="p-2 border border-line rounded-lg hover:bg-slate-50 disabled:opacity-50"><ChevronRight className="w-4 h-4"/></button>
+               <button onClick={() => setCurrentPage(p => Math.max(p-1, 1))} disabled={currentPage===1} aria-label="Page précédente" className="p-2 border border-line rounded-lg hover:bg-slate-50 disabled:opacity-50"><ChevronLeft className="w-4 h-4"/></button>
+               <button onClick={() => setCurrentPage(p => Math.min(p+1, totalPages))} disabled={currentPage===totalPages} aria-label="Page suivante" className="p-2 border border-line rounded-lg hover:bg-slate-50 disabled:opacity-50"><ChevronRight className="w-4 h-4"/></button>
              </div>
           </div>
         )}

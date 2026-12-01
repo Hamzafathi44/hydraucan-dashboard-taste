@@ -1,5 +1,6 @@
 import { useMemo, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap, LayersControl } from 'react-leaflet';
+import { isoToFrench } from '../lib/frenchDate';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { lambertMarocToWgs84 } from '../utils/lambertMaroc';
@@ -68,8 +69,7 @@ export default function RefectionIncompleteMap({ entries }) {
   return (
     <div>
       <div
-        className="rounded-xl overflow-hidden border border-slate-700"
-        style={{ height: '60vh', minHeight: 380 }}
+        className="rounded-xl overflow-hidden border border-slate-700 h-[50vh] min-h-[300px] sm:h-[60vh] sm:min-h-[380px]"
       >
         <MapContainer
           center={DEFAULT_CENTER}
@@ -103,7 +103,7 @@ export default function RefectionIncompleteMap({ entries }) {
                     <div className="font-bold text-sm text-slate-900">
                       {entry.reference || 'Sans référence'}
                     </div>
-                    <div className="text-xs text-slate-500">{entry.date || ''}</div>
+                    <div className="text-xs text-slate-500">{isoToFrench(entry.date) || entry.date || ''}</div>
                     {entry.address ? (
                       <div className="text-xs text-slate-700 mt-1">{entry.address}</div>
                     ) : null}

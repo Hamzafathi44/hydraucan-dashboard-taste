@@ -200,10 +200,26 @@ export const RefectionView = ({ user }) => {
     }
     const reader = new FileReader();
     reader.onload = () => {
-      const dataUrl = reader.result;
-      setRemaining((prev) =>
-        prev.map((r, i) => (i === index ? { ...r, photoData: dataUrl } : r))
-      );
+      // Phase 3 (Hydrogen): downscale phone photos (max 1200 px,
+      // JPEG 0.8, white background) before storing, instead of
+      // uploading raw 5–10 MB camera images.
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1200;
+        const scale = Math.min(1, maxW / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+        setRemaining((prev) =>
+          prev.map((r, i) => (i === index ? { ...r, photoData: dataUrl } : r))
+        );
+      };
+      img.src = reader.result;
     };
     reader.readAsDataURL(file);
   };
@@ -580,12 +596,12 @@ export const RefectionView = ({ user }) => {
   }, [filtered]);
 
   const inputClass =
-    "w-full bg-slate-900/60 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition";
+    "w-full bg-slate-900/60 border border-slate-700 rounded-xl px-2.5 sm:px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition";
   const labelClass =
     "block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5";
 
   return (
-    <section className="p-4 md:p-6" dir="ltr">
+    <section className="p-0 sm:p-2 md:p-6" dir="ltr">
       <div className="mb-6">
         <h2 className="text-xl md:text-2xl font-bold text-white">Travaux de Réfection</h2>
         <p className="text-sm text-slate-400 mt-1">
@@ -660,7 +676,7 @@ export const RefectionView = ({ user }) => {
           {editingId && (
             <button
               onClick={resetForm}
-              className="text-xs font-bold text-slate-400 hover:text-white transition"
+              className="text-xs font-bold text-slate-400 hover:opacity-80 transition"
             >
               Annuler la modification
             </button>
@@ -681,8 +697,8 @@ export const RefectionView = ({ user }) => {
           <div>
             <label className={labelClass}>Type</label>
             <select name="type" value={formData.type} onChange={handleChange} className={inputClass}>
-              <option value="Refection">Refection</option>
-              <option value="Leak">Leak</option>
+              <option value="Refection">Réfection</option>
+              <option value="Leak">Fuite</option>
               <option value="Maintenance">Maintenance</option>
             </select>
           </div>
@@ -725,7 +741,7 @@ export const RefectionView = ({ user }) => {
                 return (
                 <div key={idx} className="rounded-xl border border-amber-500/20 bg-slate-900/40 p-3 space-y-2">
                   <div className="grid grid-cols-12 gap-2 items-center">
-                    <div className="col-span-5">
+                    <div className="col-span-6 sm:col-span-5">
                       <select
                         value={rem.nature}
                         onChange={(e) => handleRemainingChange(idx, 'nature', e.target.value)}
@@ -748,7 +764,7 @@ export const RefectionView = ({ user }) => {
                         className={inputClass}
                       />
                     </div>
-                    <div className="col-span-2">
+                    <div className="col-span-3 sm:col-span-2">
                       <select
                         value={rem.unit}
                         onChange={(e) => handleRemainingChange(idx, 'unit', e.target.value)}
@@ -764,6 +780,7 @@ export const RefectionView = ({ user }) => {
                         type="button"
                         onClick={() => removeRemaining(idx)}
                         disabled={remaining.length === 1}
+                        aria-label={`Supprimer le reste à faire ${idx + 1}`}
                         className="text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg p-2 transition disabled:opacity-30 disabled:cursor-not-allowed"
                       >
                         <X className="w-4 h-4" />
@@ -840,7 +857,7 @@ export const RefectionView = ({ user }) => {
               return (
                 <div key={idx} className="rounded-xl border border-slate-800 bg-slate-900/40 p-3 space-y-2">
                   <div className="grid grid-cols-12 gap-2 items-center">
-                    <div className="col-span-2">
+                    <div className="col-span-4 sm:col-span-2">
                       <input
                         type="number"
                         step="0.01"
@@ -850,7 +867,7 @@ export const RefectionView = ({ user }) => {
                         className={inputClass}
                       />
                     </div>
-                    <div className="col-span-2">
+                    <div className="col-span-4 sm:col-span-2">
                       <input
                         type="number"
                         step="0.01"
@@ -860,7 +877,7 @@ export const RefectionView = ({ user }) => {
                         className={inputClass}
                       />
                     </div>
-                    <div className="col-span-2">
+                    <div className="col-span-4 sm:col-span-2">
                       <input
                         readOnly
                         value={area ? `${area} m²` : ''}
@@ -868,7 +885,7 @@ export const RefectionView = ({ user }) => {
                         className={`${inputClass} bg-slate-950/60 text-cyan-400 font-semibold`}
                       />
                     </div>
-                    <div className="col-span-4">
+                    <div className="col-span-10 sm:col-span-4">
                       <select
                         value={m.nature}
                         onChange={(e) => handleMeasurementChange(idx, 'nature', e.target.value)}
@@ -885,6 +902,7 @@ export const RefectionView = ({ user }) => {
                         type="button"
                         onClick={() => removeMeasurement(idx)}
                         disabled={measurements.length === 1}
+                        aria-label={`Supprimer la mesure ${idx + 1}`}
                         className="text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg p-2 transition disabled:opacity-30 disabled:cursor-not-allowed"
                       >
                         <X className="w-4 h-4" />
@@ -1034,7 +1052,8 @@ export const RefectionView = ({ user }) => {
             <RefectionIncompleteMap entries={filtered} />
           </Suspense>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="overflow-x-auto hidden md:block">
             <table className="w-full text-xs text-slate-300 compact-table">
               <thead>
                 <tr className="border-b border-slate-700 text-slate-400 uppercase tracking-wider text-[10px]">
@@ -1192,6 +1211,54 @@ export const RefectionView = ({ user }) => {
               </tbody>
             </table>
           </div>
+
+          {/* Mobile Card List — < md only (Phase 2) */}
+          <div className="md:hidden space-y-3 p-3">
+            {groupedFiltered.map((r) => {
+              const remainingText = (r.remaining || [])
+                .filter((x) => x.nature)
+                .map((x) => `${x.nature} ${x.qty} ${x.unit || 'm²'}`)
+                .join(', ');
+              const firstPoint = r.points && r.points[0];
+              return (
+                <div key={r.id} className="bg-slate-900/50 border border-slate-700/60 rounded-2xl p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-sm font-bold text-white font-mono">{isoToFrench(r.date) || r.date || '—'}</div>
+                      <div className="text-xs text-slate-400 font-mono">{r.reference || '—'}</div>
+                    </div>
+                    {r.incomplete && (
+                      <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-full px-2 py-0.5">Incomplète</span>
+                    )}
+                  </div>
+                  <div className="text-xs text-slate-300">{r.type || '—'} · {r.measurements && r.measurements[0] ? r.measurements[0].nature : r.nature || '—'}</div>
+                  {r.incomplete && remainingText ? (
+                    <div className="text-xs text-amber-300/90">Reste : {remainingText}</div>
+                  ) : null}
+                  <div className="text-xs text-slate-400">{r.address || '—'}</div>
+                  <div className="text-xs text-slate-500 font-mono">
+                    {r.measurements && r.measurements.length > 0 ? `${r.measurements.length} mesure${r.measurements.length > 1 ? 's' : ''}` : '—'}
+                    {firstPoint ? ` · X: ${firstPoint.x} / Y: ${firstPoint.y}` : ''}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-700/60">
+                    <button onClick={() => handleSingleDownload(r)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/10 text-cyan-400 text-xs font-bold hover:bg-cyan-500/20">
+                      <FileDown className="w-3.5 h-3.5" /> PDF
+                    </button>
+                    <button onClick={() => handleEditClick(r)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 text-slate-300 text-xs font-bold border border-white/10 hover:bg-white/10">
+                      <Edit2 className="w-3.5 h-3.5" /> Modifier
+                    </button>
+                    <button onClick={() => handleSwitchStatus(r, !r.incomplete)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-400 text-xs font-bold hover:bg-amber-500/20">
+                      {r.incomplete ? 'Terminer' : 'Rouvrir'}
+                    </button>
+                    <button onClick={() => handleDelete(r.id)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 text-red-400 text-xs font-bold hover:bg-red-500/20">
+                      <Trash2 className="w-3.5 h-3.5" /> Supprimer
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          </>
         )}
       </div>
         </>
