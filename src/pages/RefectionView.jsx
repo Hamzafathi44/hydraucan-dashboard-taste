@@ -3,6 +3,7 @@ import { generateReportPDF, generateIncompleteReportPDF } from '../pdfGenerator'
 import { useRefections } from '../hooks/useRefections';
 import FrenchDateInput from '../components/FrenchDateInput';
 import { isoToFrench } from '../lib/frenchDate';
+import { labelKey, displayLabel } from '../lib/labels';
 // In-app location picker (copy, 2026-11-29, audit fix phase 2):
 // replaces the old TopoMapPicker (external TopoX.ma iframe). Lazy
 // like RefectionIncompleteMap, so Leaflet + proj4 stay out of the
@@ -595,6 +596,60 @@ export const RefectionView = ({ user }) => {
     })));
   }, [filtered]);
 
+  // Monthly m² totals (copy, 2026-12-20, Michael's request): one card
+  // per month present in the current mode, computed from ALL entries
+  // of the mode (not the month/search filter), newest month first.
+  // Terminées: surface done = Σ l × L over measurements (legacy
+  // entries fall back to their l / L fields, same as the table).
+  // Non terminées: reste à faire — m² lines summed as m², m lines
+  // summed separately as linear metres. The nature breakdown uses the
+  // audit label normalisation so "argile" and "Argile" are one line.
+  const monthlyTotals = (() => {
+    if (!mode) return [];
+    const byMonth = new Map();
+    for (const r of refections) {
+      if (mode === 'incomplete' ? r.incomplete !== true : r.incomplete === true) continue;
+      const monthKey = /^\d{4}-\d{2}/.test(r.date || '') ? r.date.slice(0, 7) : '';
+      if (!byMonth.has(monthKey)) {
+        byMonth.set(monthKey, { monthKey, count: 0, totalM2: 0, totalM: 0, byNature: new Map() });
+      }
+      const bucket = byMonth.get(monthKey);
+      bucket.count += 1;
+      const addNature = (nature, area) => {
+        const key = labelKey(nature) || 'NONRENSEIGNE';
+        const existing = bucket.byNature.get(key);
+        if (existing) existing.area += area;
+        else bucket.byNature.set(key, { key, label: displayLabel(nature), area });
+      };
+      if (mode === 'incomplete') {
+        for (const rem of r.remaining || []) {
+          const qty = parseFloat(rem.qty);
+          if (!Number.isFinite(qty) || qty <= 0) continue;
+          if ((rem.unit || 'm²') === 'm') bucket.totalM += qty;
+          else { bucket.totalM2 += qty; addNature(rem.nature, qty); }
+        }
+      } else {
+        const mList = r.measurements && r.measurements.length > 0
+          ? r.measurements
+          : [{ l: r.l || '', L: r.L || '', nature: r.terrainNature || r.nature || '' }];
+        for (const m of mList) {
+          const l = parseFloat(m.l);
+          const L = parseFloat(m.L);
+          if (!Number.isFinite(l) || !Number.isFinite(L) || l <= 0 || L <= 0) continue;
+          const area = l * L;
+          bucket.totalM2 += area;
+          addNature(m.nature, area);
+        }
+      }
+    }
+    return [...byMonth.values()]
+      .sort((a, b) => (a.monthKey < b.monthKey ? 1 : a.monthKey > b.monthKey ? -1 : 0))
+      .map((bucket) => ({
+        ...bucket,
+        natures: [...bucket.byNature.values()].sort((a, b) => b.area - a.area),
+      }));
+  })();
+
   const inputClass =
     "w-full bg-slate-900/60 border border-slate-700 rounded-xl px-2.5 sm:px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition";
   const labelClass =
@@ -1032,6 +1087,61 @@ export const RefectionView = ({ user }) => {
             </button>
           </div>
         </div>
+
+        {/* Monthly m² totals (copy, 2026-12-20): one card per month
+            in this mode; touching a card filters the list to that
+            month, touching it again clears the filter. */}
+        {!loading && monthlyTotals.length > 0 && (
+          <div className="mb-5">
+            <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
+              {mode === 'incomplete' ? 'Total reste à faire par mois' : 'Total m² par mois'}
+            </h4>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+              {monthlyTotals.map((bucket) => {
+                const isSelected = bucket.monthKey !== '' && selectedMonth === bucket.monthKey;
+                const monthLabel = bucket.monthKey
+                  ? new Date(bucket.monthKey + '-01T00:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+                  : 'Sans date';
+                const cardClass = `text-left rounded-xl border px-3 py-2.5 transition ${isSelected ? 'bg-cyan-500/15 border-cyan-500/50' : 'bg-slate-900/60 border-slate-700 hover:border-slate-500'}`;
+                const cardContent = (
+                  <>
+                    <div className="text-[11px] font-semibold text-slate-400 capitalize">{monthLabel}</div>
+                    <div className="text-base font-bold text-cyan-300">{bucket.totalM2.toFixed(2)} m²</div>
+                    <div className="text-[11px] text-slate-500">{bucket.count} entrée{bucket.count > 1 ? 's' : ''}</div>
+                    {bucket.natures.map((n) => (
+                      <div key={n.key} className="text-[11px] text-slate-400 flex justify-between gap-2">
+                        <span>{n.label}</span>
+                        <span>{n.area.toFixed(2)} m²</span>
+                      </div>
+                    ))}
+                    {bucket.totalM > 0 && (
+                      <div className="text-[11px] text-slate-400 flex justify-between gap-2">
+                        <span>Linéaire</span>
+                        <span>{bucket.totalM.toFixed(2)} m</span>
+                      </div>
+                    )}
+                  </>
+                );
+                return bucket.monthKey ? (
+                  <button
+                    key={bucket.monthKey}
+                    type="button"
+                    onClick={() => {
+                      if (isSelected) setSelectedMonth('');
+                      else { setSelectedMonth(bucket.monthKey); setSelectedDay(''); }
+                    }}
+                    className={cardClass}
+                    title={isSelected ? 'Retirer le filtre du mois' : 'Filtrer la liste sur ce mois'}
+                  >
+                    {cardContent}
+                  </button>
+                ) : (
+                  <div key="sans-date" className={cardClass}>{cardContent}</div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {loading ? (
           <div className="flex items-center justify-center py-10">
